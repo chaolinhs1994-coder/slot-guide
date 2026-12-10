@@ -1,0 +1,101 @@
+const CACHE_NAME = "slot-guide-20261211-005340";
+const CORE_ASSETS = [
+  "./",
+  "./index.html",
+  "./styles.css",
+  "./app.js",
+  "./manifest.json",
+  "./icon.svg",
+  "./icon-180.png",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./data/guides.js"
+];
+const IMAGE_ASSETS = [
+  "./images/%E4%B8%BB%E5%BD%B9%E9%8C%A2%E5%BD%A25/%E4%B8%BB%E5%BD%B9%E9%8C%A2%E5%BD%A25_%E5%AF%A6%E6%A9%9F%E6%B5%81%E7%A8%8B%E5%9C%96_%E7%B9%81%E4%B8%AD.jpg",
+  "./images/%E4%B8%BB%E5%BD%B9%E9%8C%A2%E5%BD%A25/%E4%B8%BB%E5%BD%B9%E9%8C%A2%E5%BD%A25_%E6%97%A5%E6%96%87%E5%AF%A6%E6%A9%9F%E6%B5%81%E7%A8%8B%E5%9C%96.jpg",
+  "./images/%E4%B8%BB%E5%BD%B9%E9%8C%A2%E5%BD%A25/%E4%B8%BB%E5%BD%B9%E9%8C%A2%E5%BD%A25_%E6%B5%81%E7%A8%8B%E5%9C%96.png",
+  "./images/%E5%82%80%E5%84%A1%E9%A6%AC%E6%88%B2%E5%9C%982/%E5%82%80%E5%84%A1%E9%A6%AC%E6%88%B2%E5%9C%982_%E5%AF%A6%E6%A9%9F%E6%B5%81%E7%A8%8B%E5%9C%96_%E7%B9%81%E4%B8%AD.png",
+  "./images/%E5%82%80%E5%84%A1%E9%A6%AC%E6%88%B2%E5%9C%982/%E5%82%80%E5%84%A1%E9%A6%AC%E6%88%B2%E5%9C%982_%E6%97%A5%E6%96%87%E5%AF%A6%E6%A9%9F%E6%B5%81%E7%A8%8B%E5%9C%96.webp",
+  "./images/%E5%82%80%E5%84%A1%E9%A6%AC%E6%88%B2%E5%9C%982/%E5%82%80%E5%84%A1%E9%A6%AC%E6%88%B2%E5%9C%982_%E6%B5%81%E7%A8%8B%E5%9C%96.png",
+  "./images/%E6%9D%B1%E4%BA%AC%E5%96%B0%E7%A8%AE/%E6%9D%B1%E4%BA%AC%E5%96%B0%E7%A8%AE_%E5%AF%A6%E6%A9%9F%E6%B5%81%E7%A8%8B%E5%9C%96_%E7%B9%81%E4%B8%AD.jpg",
+  "./images/%E6%9D%B1%E4%BA%AC%E5%96%B0%E7%A8%AE/%E6%9D%B1%E4%BA%AC%E5%96%B0%E7%A8%AE_%E6%97%A5%E6%96%87%E5%AF%A6%E6%A9%9F%E6%B5%81%E7%A8%8B%E5%9C%96.jpg",
+  "./images/%E6%9D%B1%E4%BA%AC%E5%96%B0%E7%A8%AE/%E6%9D%B1%E4%BA%AC%E5%96%B0%E7%A8%AE_%E6%97%A5%E6%96%87AT%E5%AF%A6%E6%A9%9F%E6%B5%81%E7%A8%8B%E5%9C%96.jpg",
+  "./images/%E6%9D%B1%E4%BA%AC%E5%96%B0%E7%A8%AE/%E6%9D%B1%E4%BA%AC%E5%96%B0%E7%A8%AE_%E6%B5%81%E7%A8%8B%E5%9C%96.png",
+  "./images/%E6%9D%B1%E4%BA%AC%E5%96%B0%E7%A8%AE/%E6%9D%B1%E4%BA%AC%E5%96%B0%E7%A8%AE_AT%E5%AF%A6%E6%A9%9F%E6%B5%81%E7%A8%8B%E5%9C%96_%E7%B9%81%E4%B8%AD.png",
+  "./images/%E6%9D%B1%E4%BA%AC%E5%BE%A9%E4%BB%87%E8%80%85/%E6%9D%B1%E4%BA%AC%E5%BE%A9%E4%BB%87%E8%80%85_%E5%AF%A6%E6%A9%9F%E6%B5%81%E7%A8%8B%E5%9C%96_%E7%B9%81%E4%B8%AD.png",
+  "./images/%E6%9D%B1%E4%BA%AC%E5%BE%A9%E4%BB%87%E8%80%85/%E6%9D%B1%E4%BA%AC%E5%BE%A9%E4%BB%87%E8%80%85_%E6%97%A5%E6%96%87%E5%AF%A6%E6%A9%9F%E6%B5%81%E7%A8%8B%E5%9C%96.jpg",
+  "./images/%E6%9D%B1%E4%BA%AC%E5%BE%A9%E4%BB%87%E8%80%85/%E6%9D%B1%E4%BA%AC%E5%BE%A9%E4%BB%87%E8%80%85_%E6%B5%81%E7%A8%8B%E5%9C%96.png",
+  "./images/%E7%82%8E%E7%82%8E%E6%B6%88%E9%98%B2%E9%9A%8A2/%E7%82%8E%E7%82%8E%E6%B6%88%E9%98%B2%E9%9A%8A2_%E5%AF%A6%E6%A9%9F%E6%B5%81%E7%A8%8B%E5%9C%96_%E7%B9%81%E4%B8%AD.png",
+  "./images/%E7%82%8E%E7%82%8E%E6%B6%88%E9%98%B2%E9%9A%8A2/%E7%82%8E%E7%82%8E%E6%B6%88%E9%98%B2%E9%9A%8A2_%E6%97%A5%E6%96%87%E5%AF%A6%E6%A9%9F%E6%B5%81%E7%A8%8B%E5%9C%96.jpg",
+  "./images/%E7%82%8E%E7%82%8E%E6%B6%88%E9%98%B2%E9%9A%8A2/%E7%82%8E%E7%82%8E%E6%B6%88%E9%98%B2%E9%9A%8A2_%E6%B5%81%E7%A8%8B%E5%9C%96.png",
+  "./images/%E7%94%B2%E9%90%B5%E5%9F%8E%E7%9A%84%E5%8D%A1%E5%B7%B4%E5%85%A7%E9%87%8C_%E6%B5%B7%E9%96%80%E6%B1%BA%E6%88%B0/%E7%94%B2%E9%90%B5%E5%9F%8E%E7%9A%84%E5%8D%A1%E5%B7%B4%E5%85%A7%E9%87%8C_%E6%B5%B7%E9%96%80%E6%B1%BA%E6%88%B0_%E5%AF%A6%E6%A9%9F%E6%B5%81%E7%A8%8B%E5%9C%96_%E7%B9%81%E4%B8%AD.jpg",
+  "./images/%E7%94%B2%E9%90%B5%E5%9F%8E%E7%9A%84%E5%8D%A1%E5%B7%B4%E5%85%A7%E9%87%8C_%E6%B5%B7%E9%96%80%E6%B1%BA%E6%88%B0/%E7%94%B2%E9%90%B5%E5%9F%8E%E7%9A%84%E5%8D%A1%E5%B7%B4%E5%85%A7%E9%87%8C_%E6%B5%B7%E9%96%80%E6%B1%BA%E6%88%B0_%E6%97%A5%E6%96%87%E5%AF%A6%E6%A9%9F%E6%B5%81%E7%A8%8B%E5%9C%96.jpg",
+  "./images/%E7%94%B2%E9%90%B5%E5%9F%8E%E7%9A%84%E5%8D%A1%E5%B7%B4%E5%85%A7%E9%87%8C_%E6%B5%B7%E9%96%80%E6%B1%BA%E6%88%B0/%E7%94%B2%E9%90%B5%E5%9F%8E%E7%9A%84%E5%8D%A1%E5%B7%B4%E5%85%A7%E9%87%8C_%E6%B5%B7%E9%96%80%E6%B1%BA%E6%88%B0_%E6%B5%81%E7%A8%8B%E5%9C%96.png"
+];
+
+self.addEventListener("install", (e) => {
+  e.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => {
+      const all = CORE_ASSETS.concat(IMAGE_ASSETS);
+      return Promise.allSettled(all.map((u) => cache.add(u).catch(() => null)));
+    }).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("fetch", (e) => {
+  if (e.request.method !== "GET") return;
+  const reqUrl = new URL(e.request.url);
+  if (reqUrl.origin !== self.location.origin) return;
+
+  const isImg = reqUrl.pathname.includes("/images/") || /\.(png|jpe?g|webp|gif|svg)$/i.test(reqUrl.pathname);
+  if (isImg) {
+    // 圖片採 Cache-First，現場秒開且節省流量
+    e.respondWith(
+      caches.match(e.request).then((cached) => {
+        if (cached) return cached;
+        return fetch(e.request).then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
+          }
+          return res;
+        });
+      })
+    );
+    return;
+  }
+
+  // 主程式與攻略資料採 Network-First（附 3 秒逾時 + 離線快取備援）
+  e.respondWith(
+    (async () => {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 3000);
+      try {
+        const res = await fetch(e.request, { signal: ctrl.signal });
+        clearTimeout(timer);
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
+        }
+        return res;
+      } catch (_) {
+        clearTimeout(timer);
+        const cached = await caches.match(e.request);
+        if (cached) return cached;
+        if (e.request.mode === "navigate") {
+          return caches.match("./index.html");
+        }
+        return Response.error();
+      }
+    })()
+  );
+});

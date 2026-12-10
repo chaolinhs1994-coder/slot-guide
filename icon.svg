@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <rect width="192" height="192" rx="40" fill="#121824"/>
+  <rect x="14" y="14" width="164" height="164" rx="30" fill="none" stroke="#f5c451" stroke-width="6"/>
+  <text x="96" y="102" font-size="76" text-anchor="middle" dominant-baseline="middle">🎰</text>
+  <text x="96" y="156" font-size="24" font-family="Microsoft JhengHei, sans-serif" font-weight="bold" fill="#f5c451" text-anchor="middle">斯洛對策</text>
+</svg>

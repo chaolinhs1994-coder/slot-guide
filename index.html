@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e1117">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="斯洛對策">
+  <title>日本斯洛對策｜手機攻略站</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button id="backBtn" class="icon-btn hidden" aria-label="返回機台列表">← 返回</button>
+      <div class="brand" id="topbarTitle">🎰 斯洛對策手冊</div>
+      <button id="themeBtn" class="icon-btn" aria-label="切換深淺色模式">☀️ 亮色</button>
+    </div>
+  </header>
+
+  <main id="homeView" class="container">
+    <div class="search-wrap">
+      <input id="globalSearch" type="search" placeholder="搜尋機台或示唆（例：東京復仇者、千冬、牢屋、119）" autocomplete="off">
+      <button id="clearGlobalSearch" class="clear-btn hidden" aria-label="清除搜尋">✕</button>
+    </div>
+    <div id="machineCount" class="subline"></div>
+    <div id="machineGrid" class="machine-grid"></div>
+  </main>
+
+  <main id="detailView" class="container hidden">
+    <div id="detailHero" class="detail-hero"></div>
+    <nav class="tab-bar" role="tablist">
+      <button class="tab-btn active" data-tab="overview">⚡ 速查</button>
+      <button class="tab-btn" data-tab="flow">🗺️ 流程圖</button>
+      <button class="tab-btn" data-tab="ceiling">🎯 天井棄台</button>
+      <button class="tab-btn" data-tab="cues">🔍 關鍵示唆</button>
+      <button class="tab-btn" data-tab="specs">📊 打法設定</button>
+    </nav>
+    <div id="cueFilterBar" class="cue-filter hidden">
+      <input id="cueSearch" type="search" placeholder="快篩這台的示唆（例：綠背景、マイキー、女神、119）" autocomplete="off">
+      <button id="clearCueSearch" class="clear-btn hidden" aria-label="清除快篩">✕</button>
+    </div>
+    <section id="tabContent" class="tab-content"></section>
+  </main>
+
+  <div id="lightbox" class="lightbox hidden" aria-hidden="true">
+    <div class="lb-bar">
+      <span id="lbTitle" class="lb-title">流程圖檢視</span>
+      <div class="lb-actions">
+        <button id="zoomOutBtn" class="lb-btn">－</button>
+        <button id="zoomResetBtn" class="lb-btn">100%</button>
+        <button id="zoomInBtn" class="lb-btn">＋</button>
+        <button id="closeLbBtn" class="lb-btn lb-close">✕ 關閉</button>
+      </div>
+    </div>
+    <div id="lbStage" class="lb-stage">
+      <img id="lbImg" src="" alt="">
+    </div>
+  </div>
+
+  <script src="./data/guides.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
