@@ -9,8 +9,10 @@
   const topbarTitle = document.getElementById("topbarTitle");
   const globalSearch = document.getElementById("globalSearch");
   const clearGlobalSearch = document.getElementById("clearGlobalSearch");
+  const filterChips = Array.from(document.querySelectorAll(".filter-chip"));
   const machineCount = document.getElementById("machineCount");
   const machineGrid = document.getElementById("machineGrid");
+  const scrollTopBtn = document.getElementById("scrollTopBtn");
   const detailHero = document.getElementById("detailHero");
   const tabBtns = Array.from(document.querySelectorAll(".tab-btn"));
   const cueFilterBar = document.getElementById("cueFilterBar");
@@ -28,6 +30,7 @@
 
   let activeGuide = null;
   let activeTab = "overview";
+  let homeFilter = "newest";
   let lbZoom = 100;
 
   // 深淺色主題初始化
@@ -53,6 +56,8 @@
 
   function formatInline(raw, highlightTerm) {
     let s = esc(raw);
+    // 還原表格與條列內的 <br> 換行標籤
+    s = s.replace(/&lt;br\s*\/?&gt;/gi, "<br>");
     // 連結 [text](url)
     s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, url) => {
       if (url.startsWith("http://") || url.startsWith("https://")) {
@@ -60,9 +65,10 @@
       }
       return label;
     });
-    // 行內 code 與粗體
+    // 行內 code、粗體與斜體備註
     s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
     s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    s = s.replace(/\*(?!\s)([^*\n]+?)(?<!\s)\*/g, '<em class="inline-note">$1</em>');
     // 實戰關鍵詞自動上色
     s = s.replace(/(設定\s*6\s*濃厚|設定\s*6\s*確定|天國濃厚|天國模式濃厚|絕不棄台|不可離席|必進本前兆|100%\s*保底)/g, '<span class="hl-ok">$1</span>');
     s = s.replace(/(❌|不可棄台|絕對不要走|切勿|違規)/g, '<span class="hl-danger">$1</span>');
@@ -78,30 +84,48 @@
     clearGlobalSearch.classList.toggle("hidden", !q);
     const ql = q.toLowerCase();
 
-    const matched = guides.filter((g) => {
+    let matched = guides.filter((g) => {
+      if (homeFilter === "high" && g.card?.volatility !== "高波動") return false;
+      if (homeFilter === "bal" && g.card?.volatility !== "平衡") return false;
       if (!ql) return true;
       return (
         g.title.toLowerCase().includes(ql) ||
         g.jpTitle.toLowerCase().includes(ql) ||
-        (g.meta.alias || "").toLowerCase().includes(ql) ||
+        (g.meta?.alias || "").toLowerCase().includes(ql) ||
         (g.searchText || "").toLowerCase().includes(ql)
       );
     });
 
+    matched = matched.slice().sort((a, b) => {
+      const oa = a.order || 0;
+      const ob = b.order || 0;
+      return homeFilter === "readme" ? oa - ob : ob - oa;
+    });
+
     machineCount.textContent = q
       ? `找到 ${matched.length} 台符合「${q}」的機台`
-      : `已收錄 ${guides.length} 台機台（支援離線瀏覽與流程圖放大）`;
+      : `顯示 ${matched.length} / 共 ${guides.length} 台機台（支援離線瀏覽與流程圖放大）`;
 
     if (!matched.length) {
-      machineGrid.innerHTML = `<div class="sec-block">找不到符合「${esc(q)}」的攻略，試試看機台簡稱（如 炎炎、東京、錢形）或示唆關鍵字。</div>`;
+      machineGrid.innerHTML = `<div class="sec-block">找不到符合「${esc(q)}」的攻略，試試看切換上方篩選或改搜機台簡稱（如 哥吉拉、惡魔獵人、錢形）。</div>`;
       return;
     }
 
     machineGrid.innerHTML = matched
       .map((g) => {
         const volCls = g.card.volatility === "高波動" ? "vol-high" : "vol-bal";
+        const subParts = [];
+        if (g.jpTitle) subParts.push(esc(g.jpTitle));
+        if (g.meta?.maker) subParts.push(esc(g.meta.maker));
+        const subLine = subParts.join("｜") + (g.meta?.intro ? `（${esc(g.meta.intro)}）` : "");
+
+        const badgeList = [];
+        if (g.card?.coin) badgeList.push(`<span class="badge gold">${esc(g.card.coin)}</span>`);
+        if (g.card?.payout) badgeList.push(`<span class="badge">${esc(g.card.payout)}</span>`);
+        if (g.card?.coinPrice) badgeList.push(`<span class="badge">單價 ${esc(g.card.coinPrice)}</span>`);
+
         let snipHtml = "";
-        if (ql && !g.title.toLowerCase().includes(ql) && !(g.meta.alias || "").toLowerCase().includes(ql)) {
+        if (ql && !g.title.toLowerCase().includes(ql) && !(g.meta?.alias || "").toLowerCase().includes(ql)) {
           const idx = (g.searchText || "").toLowerCase().indexOf(ql);
           if (idx >= 0) {
             const start = Math.max(0, idx - 18);
@@ -115,13 +139,10 @@
               <div class="mc-title">${esc(g.title)}</div>
               <span class="badge ${volCls}">${esc(g.card.volatility)}</span>
             </div>
-            <div class="mc-jp">${esc(g.jpTitle)}｜${esc(g.meta.maker)}（${esc(g.meta.intro)}）</div>
-            <div class="badges">
-              <span class="badge gold">${esc(g.card.coin.split("｜")[0] || g.card.coin)}</span>
-              <span class="badge">${esc(g.card.payout)}</span>
-            </div>
-            <div class="mc-pos">${esc(g.card.position)}</div>
-            <div class="mc-ceil">🎯 ${esc(g.card.ceiling)}</div>
+            ${subLine ? `<div class="mc-jp">${subLine}</div>` : ""}
+            <div class="badges">${badgeList.join("")}</div>
+            ${g.card?.position ? `<div class="mc-pos">${esc(g.card.position)}</div>` : ""}
+            <div class="mc-ceil">🎯 ${esc(g.card?.ceiling || "詳見內頁攻略")}</div>
             ${snipHtml}
           </article>
         `;
@@ -141,7 +162,7 @@
       return `<div class="callout ${esc(b.kind)}">${formatInline(b.text, filterTerm)}</div>`;
     }
     if (b.type === "p") {
-      return `<p style="margin:6px 0;font-size:13.5px;">${formatInline(b.text, filterTerm)}</p>`;
+      return `<p class="body-p">${formatInline(b.text, filterTerm)}</p>`;
     }
     if (b.type === "list") {
       const items = b.items
@@ -179,15 +200,21 @@
           )
           .join("")}</div>`;
       }
-      // 3 欄以上保留橫向可滑動表格
+      // 3 欄以上保留橫向可滑動表格（5 欄以上凍結左欄並提示滑動）
+      const wide = b.headers.length >= 5;
+      const hintHtml = wide ? `<div class="tbl-hint">↔ 左右滑動查看完整表格（首欄固定）</div>` : "";
+      const stickyCls = wide ? " sticky-first" : "";
       return `
-        <div class="tbl-wrap">
-          <table class="data-tbl">
-            <thead><tr>${b.headers.map((h) => `<th>${formatInline(h, filterTerm)}</th>`).join("")}</tr></thead>
-            <tbody>${rows
-              .map((r) => `<tr>${r.map((c) => `<td>${formatInline(c, filterTerm)}</td>`).join("")}</tr>`)
-              .join("")}</tbody>
-          </table>
+        <div class="tbl-shell">
+          ${hintHtml}
+          <div class="tbl-wrap">
+            <table class="data-tbl${stickyCls}">
+              <thead><tr>${b.headers.map((h) => `<th>${formatInline(h, filterTerm)}</th>`).join("")}</tr></thead>
+              <tbody>${rows
+                .map((r) => `<tr>${r.map((c) => `<td>${formatInline(c, filterTerm)}</td>`).join("")}</tr>`)
+                .join("")}</tbody>
+            </table>
+          </div>
         </div>`;
     }
     return "";
@@ -298,14 +325,16 @@
     backBtn.classList.remove("hidden");
     topbarTitle.textContent = found.title;
 
+    const heroMeta = [];
+    if (found.meta?.maker) heroMeta.push(`<span>🏭 ${esc(found.meta.maker)}</span>`);
+    if (found.meta?.intro) heroMeta.push(`<span>📅 ${esc(found.meta.intro)}</span>`);
+    if (found.meta?.alias) heroMeta.push(`<span>💬 ${esc(found.meta.alias)}</span>`);
+    if (found.meta?.updated) heroMeta.push(`<span>🔄 更新 ${esc(found.meta.updated)}</span>`);
+
     detailHero.innerHTML = `
       <div class="dh-title">${esc(found.title)}</div>
-      <div class="dh-jp">${esc(found.jpTitle)}</div>
-      <div class="dh-meta">
-        <span>🏭 ${esc(found.meta.maker)}</span>
-        <span>📅 ${esc(found.meta.intro)}</span>
-        <span>💬 ${esc(found.meta.alias)}</span>
-      </div>
+      ${found.jpTitle ? `<div class="dh-jp">${esc(found.jpTitle)}</div>` : ""}
+      ${heroMeta.length ? `<div class="dh-meta">${heroMeta.join("")}</div>` : ""}
     `;
     renderTab();
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -345,6 +374,19 @@
   clearGlobalSearch.addEventListener("click", () => {
     globalSearch.value = "";
     renderHome();
+  });
+  filterChips.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      homeFilter = chip.dataset.filter;
+      filterChips.forEach((c) => c.classList.toggle("active", c === chip));
+      renderHome();
+    });
+  });
+  window.addEventListener("scroll", () => {
+    scrollTopBtn.classList.toggle("hidden", window.scrollY < 320);
+  }, { passive: true });
+  scrollTopBtn.addEventListener("click", () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
   tabBtns.forEach((btn) => {

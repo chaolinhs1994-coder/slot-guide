@@ -25,8 +25,14 @@
 
   <main id="homeView" class="container">
     <div class="search-wrap">
-      <input id="globalSearch" type="search" placeholder="搜尋機台或示唆（例：東京復仇者、千冬、牢屋、119）" autocomplete="off">
+      <input id="globalSearch" type="search" placeholder="搜尋機台或示唆（例：哥吉拉、惡魔獵人、千冬、3式機龍）" autocomplete="off">
       <button id="clearGlobalSearch" class="clear-btn hidden" aria-label="清除搜尋">✕</button>
+    </div>
+    <div id="homeFilters" class="filter-bar" role="group" aria-label="篩選與排序">
+      <button class="filter-chip active" data-filter="newest">🆕 最新收錄</button>
+      <button class="filter-chip" data-filter="readme">📋 總表順序</button>
+      <button class="filter-chip" data-filter="high">🔥 高波動</button>
+      <button class="filter-chip" data-filter="bal">⚖️ 平衡型</button>
     </div>
     <div id="machineCount" class="subline"></div>
     <div id="machineGrid" class="machine-grid"></div>
@@ -62,6 +68,8 @@
       <img id="lbImg" src="" alt="">
     </div>
   </div>
+
+  <button id="scrollTopBtn" class="scroll-top-btn hidden" aria-label="回到頂部">↑ 頂部</button>
 
   <script src="./data/guides.js"></script>
   <script src="./app.js"></script>
