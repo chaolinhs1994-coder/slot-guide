@@ -1,4 +1,4 @@
-const CACHE_NAME = "slot-guide-20261219-000614";
+const CACHE_NAME = "slot-guide-20261219-002527";
 const CORE_ASSETS = [
   "./",
   "./index.html",

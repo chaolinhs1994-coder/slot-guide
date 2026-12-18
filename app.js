@@ -23,7 +23,6 @@
 
   const detailHero = document.getElementById("detailHero");
   const tabBtns = Array.from(document.querySelectorAll(".tab-btn"));
-  const jumpPills = document.getElementById("jumpPills");
   const cueFilterBar = document.getElementById("cueFilterBar");
   const cueSearch = document.getElementById("cueSearch");
   const clearCueSearch = document.getElementById("clearCueSearch");
@@ -41,21 +40,20 @@
   let activeTab = "overview";
   let homeFilter = "newest";
   let lbZoom = 100;
-  let revealObserver = null;
 
   const prefersReducedMotion =
     window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // 頂部導覽與分頁按鈕注入統一金屬金 SVG 圖示
+  // 頂部導覽與 5 欄均分分頁鈕圖示
   if (brandIconHost) {
     brandIconHost.innerHTML = ico("crown", "ico-lg", "gold");
   }
   const TAB_ICON_MAP = {
-    overview: ["bolt", "速查總覽"],
+    overview: ["bolt", "速查"],
     flow: ["map", "流程圖"],
-    ceiling: ["target", "天井棄台"],
-    cues: ["trophy", "關鍵示唆"],
-    specs: ["gauge", "打法設定"],
+    ceiling: ["target", "天井"],
+    cues: ["trophy", "示唆"],
+    specs: ["gauge", "設定"],
   };
   tabBtns.forEach((btn) => {
     const spec = TAB_ICON_MAP[btn.dataset.tab];
@@ -64,11 +62,9 @@
     }
   });
 
-  // 首頁 Hero 儀表資訊初始化
   if (heroMachineCount) heroMachineCount.textContent = `${guides.length} 台`;
   if (heroUpdatedDate) heroUpdatedDate.textContent = DATA.generatedAt || "--";
 
-  // 深淺色主題初始化
   const savedTheme = localStorage.getItem("slot_theme") || "dark";
   if (savedTheme === "light") {
     document.body.classList.add("light");
@@ -89,7 +85,17 @@
       .replace(/"/g, "&quot;");
   }
 
-  // 安全強化斯洛關鍵數字（僅作用於純文字節點，避開 HTML 標籤與 a/code/mark 內部）
+  function plainText(raw) {
+    return String(raw || "")
+      .replace(/<br\s*\/?>/gi, " ")
+      .replace(/<[^>]+>/g, "")
+      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1")
+      .replace(/[*_`]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  // 柔和強化斯洛關鍵數字（僅著色與等寬，不加雜亂方框邊）
   function enhanceSlotNumbers(html) {
     const tokens = html.split(/(<[^>]+>)/g);
     let lockDepth = 0;
@@ -105,12 +111,10 @@
           return tok;
         }
         if (lockDepth > 0) return tok;
-        // 先標記機率 1/xxx（電光藍）
         let t = tok.replace(
           /(^|[\s(（【：:｜~～→・\/])(1\/\d+(?:\.\d+)?)/g,
           '$1<span class="num-data num-prob">$2</span>'
         );
-        // 再標記 G 數 / 枚數 / 機械割 % / pt / 連 / 回 / 円（柔和金）
         t = t.replace(
           /(^|[\s(（【：:｜~～→・])([+-]?\d+(?:\.\d+)?\s*(?:%|枚\/G|枚|G|pt|連|回|円))(?=[\s)）】、，,。；;｜~～→・]|$)/g,
           '$1<span class="num-data num-gold">$2</span>'
@@ -157,24 +161,6 @@
     readProgressFill.style.width = pct.toFixed(1) + "%";
   }
 
-  function renderGlowDivider() {
-    return `<div class="glow-divider" aria-hidden="true"><span class="glow-line"></span><span class="glow-node">${ico("spark", "ico-sm", "gold")}</span><span class="glow-line"></span></div>`;
-  }
-
-  function renderVisualBreather(imgPath, kicker, title, sub, iconName = "trophy") {
-    return `
-      <figure class="visual-breather">
-        <img class="vb-img" src="./${esc(imgPath)}" alt="${esc(title)}" loading="lazy">
-        <div class="vb-scrim" aria-hidden="true"></div>
-        <figcaption class="vb-content">
-          <span class="vb-kicker">${ico(iconName, "ico-sm", "gold")}<span>${esc(kicker)}</span></span>
-          <div class="vb-title">${esc(title)}</div>
-          <div class="vb-sub">${esc(sub)}</div>
-        </figcaption>
-      </figure>
-    `;
-  }
-
   function renderHome() {
     const q = globalSearch.value.trim();
     clearGlobalSearch.classList.toggle("hidden", !q);
@@ -200,10 +186,10 @@
 
     machineCount.textContent = q
       ? `找到 ${matched.length} 台符合「${q}」的機台`
-      : `顯示 ${matched.length} / 共 ${guides.length} 台機台（支援離線瀏覽與流程圖放大）`;
+      : `顯示 ${matched.length} / 共 ${guides.length} 台機台（離線速查與流程圖）`;
 
     if (!matched.length) {
-      machineGrid.innerHTML = `<div class="sec-block">找不到符合「${esc(q)}」的攻略，試試看切換上方篩選或改搜機台簡稱（如 罪惡王冠、哥吉拉、惡魔獵人）。</div>`;
+      machineGrid.innerHTML = `<div class="sec-block">找不到符合「${esc(q)}」的攻略，請換個關鍵字再試。</div>`;
       updateReadProgress();
       return;
     }
@@ -252,17 +238,114 @@
     updateReadProgress();
   }
 
-  function resolveCalloutMeta(b) {
-    if (b.kind === "pos") {
-      return { cls: "pos", icon: ico("trophy", "ico-sm", "gold"), label: "狙擊勝利點・核心定位" };
+  function renderTable(b, filterTerm) {
+    const rows = b.rows.filter((r) => {
+      if (!filterTerm) return true;
+      return r.join(" ").toLowerCase().includes(filterTerm.toLowerCase());
+    });
+    if (!rows.length) return "";
+
+    // 1. 2 欄表格：俐落鍵值列
+    if (b.headers.length === 2) {
+      return `<div class="kv-list">${rows
+        .map(
+          (r) => `
+        <div class="kv-card">
+          <div class="kv-k">${formatInline(r[0], filterTerm)}</div>
+          <div class="kv-v">${formatInline(r[1], filterTerm)}</div>
+        </div>`
+        )
+        .join("")}</div>`;
     }
-    if (b.kind === "warn") {
-      return { cls: "warn", icon: ico("alert", "ico-sm", "danger"), label: "停手注意・防坑提醒" };
+
+    // 2. 3~4 欄極短純數據緊湊表（例如 設定 | CZ | AT | 機械割）：100% 滿寬直接看，絕不水平滑動
+    const isShortCompact =
+      b.headers.length <= 4 &&
+      b.headers.every((h) => plainText(h).length <= 10) &&
+      rows.every(
+        (r) =>
+          r.every((c) => plainText(c).length <= 12) &&
+          r.reduce((acc, c) => acc + plainText(c).length, 0) <= 34
+      );
+
+    if (isShortCompact) {
+      return `
+        <div class="tbl-fit-wrap">
+          <table class="data-tbl fit-tbl">
+            <thead><tr>${b.headers.map((h) => `<th>${formatInline(h, filterTerm)}</th>`).join("")}</tr></thead>
+            <tbody>${rows
+              .map((r) => `<tr>${r.map((c) => `<td>${formatInline(c, filterTerm)}</td>`).join("")}</tr>`)
+              .join("")}</tbody>
+          </table>
+        </div>`;
     }
-    if (/激熱|設定\s*6|確定|濃厚|完走|必看|必做/.test(b.text || "")) {
-      return { cls: "hot", icon: ico("flame", "ico-sm", "danger"), label: "激熱演出與判定提示" };
+
+    // 3. 其餘所有較寬／長說明多欄表：全數轉為「直式數據卡片」，手機零左右滑動
+    const restHeaders = b.headers.slice(1);
+    const useGrid =
+      b.headers.length >= 4 &&
+      restHeaders.every((h) => plainText(h).length <= 14) &&
+      rows.every((r) => r.slice(1).every((c) => plainText(c).length <= 16));
+
+    return `<div class="mt-cards">${rows
+      .map((r) => {
+        const titleCell = formatInline(r[0], filterTerm);
+        const cellsHtml = useGrid
+          ? `<div class="mt-grid">${restHeaders
+              .map(
+                (h, idx) => `
+              <div class="mt-cell">
+                <div class="mt-lbl">${formatInline(h, filterTerm)}</div>
+                <div class="mt-val">${formatInline(r[idx + 1], filterTerm)}</div>
+              </div>`
+              )
+              .join("")}</div>`
+          : `<div class="mt-rows">${restHeaders
+              .map((h, idx) => {
+                const val = r[idx + 1];
+                if (!plainText(val) || plainText(val) === "—" || plainText(val) === "-") return "";
+                return `
+                  <div class="mt-row">
+                    <span class="mt-rlbl">${formatInline(h, filterTerm)}</span>
+                    <span class="mt-rval">${formatInline(val, filterTerm)}</span>
+                  </div>`;
+              })
+              .filter(Boolean)
+              .join("")}</div>`;
+        return `
+          <div class="mt-card">
+            <div class="mt-head">${titleCell}</div>
+            ${cellsHtml}
+          </div>`;
+      })
+      .join("")}</div>`;
+  }
+
+  function renderCodeFlow(text, filterTerm) {
+    const rawLines = String(text || "")
+      .split(/\r?\n/)
+      .map((ln) => ln.replace(/\t/g, "  "));
+
+    const items = [];
+    for (const ln of rawLines) {
+      const trimmed = ln.trim();
+      if (!trimmed || /^[│|]+$/.test(trimmed)) continue;
+      if (/^[▼↓]$/.test(trimmed)) {
+        items.push(`<div class="fs-arrow" aria-hidden="true">↓</div>`);
+        continue;
+      }
+      const leadSpaces = (ln.match(/^(\s*)/) || ["", ""])[1].length;
+      const cleaned = trimmed
+        .replace(/^[├─└]+▶?\s*/, "")
+        .replace(/^▶\s*/, "")
+        .trim();
+      if (!cleaned) continue;
+      const isSub = leadSpaces >= 4 || ln.includes("└") || ln.includes("├");
+      items.push(
+        `<div class="fs-step${isSub ? " is-sub" : ""}">${formatInline(cleaned, filterTerm)}</div>`
+      );
     }
-    return { cls: "note", icon: ico("spark", "ico-sm", "info"), label: "實戰重點補充" };
+    return `<div class="flow-steps">${items.join("")}</div>`;
   }
 
   function renderBlock(b, filterTerm) {
@@ -270,18 +353,27 @@
       return `<h3 class="h3-title">${formatInline(b.text, filterTerm)}</h3>`;
     }
     if (b.type === "callout") {
-      const meta = resolveCalloutMeta(b);
-      return `
-        <div class="callout ${meta.cls}">
-          <div class="callout-head">${meta.icon}<span>${meta.label}</span></div>
-          <div>${formatInline(b.text, filterTerm)}</div>
-        </div>`;
+      let cls = b.kind || "note";
+      let iconName = "spark";
+      let tone = "info";
+      if (cls === "pos") {
+        iconName = "trophy";
+        tone = "gold";
+      } else if (cls === "warn") {
+        iconName = "alert";
+        tone = "danger";
+      } else if (/激熱|設定\s*6|確定|濃厚|完走|必看|必做/.test(b.text || "")) {
+        cls = "hot";
+        iconName = "flame";
+        tone = "danger";
+      }
+      return `<div class="callout ${cls}"><span class="callout-ico">${ico(iconName, "ico-sm", tone)}</span><div class="callout-txt">${formatInline(b.text, filterTerm)}</div></div>`;
     }
     if (b.type === "p") {
       return `<p class="body-p">${formatInline(b.text, filterTerm)}</p>`;
     }
     if (b.type === "code") {
-      return `<pre class="ascii-flow"><code>${esc(b.text)}</code></pre>`;
+      return renderCodeFlow(b.text, filterTerm);
     }
     if (b.type === "list") {
       const items = b.items
@@ -302,107 +394,32 @@
       return items ? `<ul class="item-list">${items}</ul>` : "";
     }
     if (b.type === "table") {
-      const rows = b.rows.filter((r) => {
-        if (!filterTerm) return true;
-        return r.join(" ").toLowerCase().includes(filterTerm.toLowerCase());
-      });
-      if (!rows.length) return "";
-      if (b.headers.length === 2) {
-        return `<div class="kv-list">${rows
-          .map(
-            (r) => `
-          <div class="kv-card">
-            <div class="kv-k">${formatInline(r[0], filterTerm)}</div>
-            <div class="kv-v">${formatInline(r[1], filterTerm)}</div>
-          </div>`
-          )
-          .join("")}</div>`;
-      }
-      const wide = b.headers.length >= 4;
-      const hintHtml = `<div class="tbl-hint">${wide ? "↔ 左右滑動查看完整數據（首欄固定）" : "↔ 若表格較寬可左右滑動"}</div>`;
-      const stickyCls = wide ? " sticky-first" : "";
-      return `
-        <div class="tbl-shell">
-          ${hintHtml}
-          <div class="tbl-wrap-outer">
-            <div class="tbl-wrap">
-              <table class="data-tbl${stickyCls}">
-                <thead><tr>${b.headers.map((h) => `<th>${formatInline(h, filterTerm)}</th>`).join("")}</tr></thead>
-                <tbody>${rows
-                  .map((r) => `<tr>${r.map((c) => `<td>${formatInline(c, filterTerm)}</td>`).join("")}</tr>`)
-                  .join("")}</tbody>
-              </table>
-            </div>
-          </div>
-        </div>`;
+      return renderTable(b, filterTerm);
     }
     return "";
   }
 
-  function shortJumpLabel(text) {
-    const clean = String(text || "")
-      .replace(/（[^）]*）/g, "")
-      .replace(/\([^)]*\)/g, "")
-      .replace(/[⚡🔍🎯📊⚠️📚]/g, "")
-      .trim();
-    return clean.length > 11 ? clean.slice(0, 10) + "…" : clean;
-  }
-
-  // 依 h3 分組並轉換為折疊面板（Accordion），回傳 HTML 與快跳膠囊錨點
-  function renderAccordionGroups(blocks, filterTerm, defaultOpenCount, jumpCollector) {
-    const introParts = [];
-    const groups = [];
-    let currentGroup = null;
-
+  function renderBlocksWithCueFilter(blocks, term) {
+    if (!term) {
+      return blocks.map((b) => renderBlock(b, "")).join("");
+    }
+    let html = "";
+    let pendingH3 = "";
     for (const b of blocks) {
       if (b.type === "h3") {
-        currentGroup = { title: b.text, items: [] };
-        groups.push(currentGroup);
-      } else if (currentGroup) {
-        currentGroup.items.push(b);
-      } else {
-        introParts.push(b);
+        pendingH3 = renderBlock(b, term);
+        continue;
+      }
+      const rendered = renderBlock(b, term);
+      if (rendered && rendered.includes("hl-search")) {
+        if (pendingH3) {
+          html += pendingH3;
+          pendingH3 = "";
+        }
+        html += rendered;
       }
     }
-
-    let out = introParts.map((b) => renderBlock(b, filterTerm)).join("");
-
-    groups.forEach((grp, idx) => {
-      const innerHtml = grp.items
-        .map((item) => renderBlock(item, filterTerm))
-        .filter(Boolean)
-        .join("");
-
-      if (!innerHtml) return;
-      if (filterTerm && !innerHtml.includes("hl-search") && !grp.title.toLowerCase().includes(filterTerm.toLowerCase())) {
-        return;
-      }
-
-      const jumpId = `sec-jump-${jumpCollector.length}`;
-      jumpCollector.push({ id: jumpId, label: shortJumpLabel(grp.title) });
-
-      const hasTbl = grp.items.some((it) => it.type === "table");
-      const forceOpen = Boolean(filterTerm) || idx < defaultOpenCount;
-      const badgeLabel = hasTbl ? "數據表" : `${grp.items.length} 項`;
-
-      out += `
-        <details class="acc-card" id="${jumpId}"${forceOpen ? " open" : ""}>
-          <summary class="acc-sum">
-            <span class="acc-sum-main">
-              <span class="acc-bar" aria-hidden="true"></span>
-              <span class="acc-title">${formatInline(grp.title, filterTerm)}</span>
-            </span>
-            <span class="acc-right">
-              <span class="acc-pill">${badgeLabel}</span>
-              <span class="acc-chev">${ico("chevron", "ico-sm", "gold")}</span>
-            </span>
-          </summary>
-          <div class="acc-body">${innerHtml}</div>
-        </details>
-      `;
-    });
-
-    return out;
+    return html || `<div class="callout note"><div class="callout-txt">在「關鍵示唆」中找不到符合「${esc(term)}」的項目。</div></div>`;
   }
 
   function renderSectionCard(opts) {
@@ -413,104 +430,31 @@
       blocks,
       extraClass = "",
       filterTerm = "",
-      defaultOpenCount = 99,
-      jumpCollector = [],
       collapsibleWhole = false,
     } = opts;
-
     if (!blocks || !blocks.length) return "";
-    const inner = renderAccordionGroups(blocks, filterTerm, defaultOpenCount, jumpCollector);
-    if (!inner.trim()) {
-      return filterTerm
-        ? `<div class="sec-block"><div class="callout note">在「關鍵示唆」中找不到符合「${esc(filterTerm)}」的項目。</div></div>`
-        : "";
-    }
+    const inner = filterTerm
+      ? renderBlocksWithCueFilter(blocks, filterTerm)
+      : blocks.map((b) => renderBlock(b, "")).join("");
+    if (!inner.trim()) return "";
 
     if (collapsibleWhole) {
       return `
         <details class="sec-acc ${extraClass}">
           <summary class="sec-acc-summary">
             <span class="sec-acc-head">${ico(iconName, "ico-sm", tone)}<span>${esc(title)}</span></span>
-            <span class="acc-right">
-              <span class="acc-pill">點擊展開</span>
-              <span class="acc-chev">${ico("chevron", "ico-sm", "gold")}</span>
-            </span>
+            <span class="acc-chev">${ico("chevron", "ico-sm", "gold")}</span>
           </summary>
-          <div>${inner}</div>
+          <div class="sec-acc-body">${inner}</div>
         </details>
       `;
     }
-
-    const cardId = `sec-card-${jumpCollector.length}`;
-    if (!blocks.some((b) => b.type === "h3")) {
-      jumpCollector.push({ id: cardId, label: shortJumpLabel(title) });
-    }
     return `
-      <section class="sec-block ${extraClass}" id="${cardId}">
+      <section class="sec-block ${extraClass}">
         <div class="sec-title">${ico(iconName, "ico-lg", tone)}<span>${esc(title)}</span></div>
         ${inner}
       </section>
     `;
-  }
-
-  function bindInteractiveEnhancements() {
-    // 1. 表格捲動至底偵測（控制右緣漸層提示淡出）
-    tabContent.querySelectorAll(".tbl-wrap").forEach((wrap) => {
-      const outer = wrap.closest(".tbl-wrap-outer");
-      if (!outer) return;
-      const syncFade = () => {
-        const atEnd = wrap.scrollWidth <= wrap.clientWidth + 3 || wrap.scrollLeft + wrap.clientWidth >= wrap.scrollWidth - 4;
-        outer.classList.toggle("is-end", atEnd);
-      };
-      syncFade();
-      wrap.addEventListener("scroll", syncFade, { passive: true });
-    });
-
-    // 2. 輕量卡片進場淡入
-    if (revealObserver) revealObserver.disconnect();
-    const targets = Array.from(tabContent.querySelectorAll(".sec-block, .flow-card, .visual-breather"));
-    if (prefersReducedMotion || !("IntersectionObserver" in window)) {
-      targets.forEach((el) => el.classList.remove("reveal-ready"));
-      return;
-    }
-    revealObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((en) => {
-          if (en.isIntersecting) {
-            en.target.classList.add("is-visible");
-            revealObserver.unobserve(en.target);
-          }
-        });
-      },
-      { threshold: 0.04 }
-    );
-    targets.forEach((el) => {
-      el.classList.add("reveal-ready");
-      revealObserver.observe(el);
-    });
-  }
-
-  function renderJumpPills(jumps) {
-    if (!jumpPills) return;
-    if (!jumps || jumps.length < 2 || activeTab === "flow") {
-      jumpPills.classList.add("hidden");
-      jumpPills.innerHTML = "";
-      return;
-    }
-    jumpPills.classList.remove("hidden");
-    jumpPills.innerHTML = jumps
-      .map((j, idx) => `<button class="jump-pill${idx === 0 ? " active" : ""}" data-target="${esc(j.id)}">${esc(j.label)}</button>`)
-      .join("");
-
-    jumpPills.querySelectorAll(".jump-pill").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        jumpPills.querySelectorAll(".jump-pill").forEach((b) => b.classList.toggle("active", b === btn));
-        const target = document.getElementById(btn.dataset.target);
-        if (!target) return;
-        if (target.tagName === "DETAILS") target.open = true;
-        target.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "start" });
-      });
-    });
   }
 
   function renderTab() {
@@ -521,9 +465,7 @@
     cueFilterBar.classList.toggle("hidden", !isCueTab);
     tabBtns.forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === activeTab));
 
-    const jumps = [];
     let html = "";
-
     if (activeTab === "overview") {
       html += renderSectionCard({
         title: "速查與玩法總覽",
@@ -531,26 +473,14 @@
         tone: "gold",
         blocks: s.overview?.blocks,
         extraClass: "rainbow-frame",
-        defaultOpenCount: 99,
-        jumpCollector: jumps,
       });
-      html += renderVisualBreather(
-        "assets/accent-victory.jpg",
-        "VIP STRATEGY BRIEF",
-        "實戰重點與完走勝利脈絡",
-        "先掌握純增、天井區間與不可棄台條件再上座",
-        "trophy"
-      );
       if (s.traps?.blocks?.length) {
-        html += renderGlowDivider();
         html += renderSectionCard({
           title: "新手常見陷阱（進場前必看）",
           iconName: "alert",
           tone: "danger",
           blocks: s.traps.blocks,
           extraClass: "danger-zone",
-          defaultOpenCount: 99,
-          jumpCollector: jumps,
         });
       }
       if (s.sources?.blocks?.length) {
@@ -559,8 +489,6 @@
           iconName: "book",
           tone: "info",
           blocks: s.sources.blocks,
-          defaultOpenCount: 99,
-          jumpCollector: [],
           collapsibleWhole: true,
         });
       }
@@ -580,82 +508,47 @@
           <div class="flow-card">
             <div class="flow-head">
               <span class="flow-title">${ico(iconName, "ico-sm", "gold")}<span>${label}</span></span>
-              <span class="flow-hint">點擊可放大縮放</span>
+              <span class="flow-hint">點擊放大</span>
             </div>
             <img class="flow-img" src="./${esc(imgs[k].path)}" alt="${esc(imgs[k].alt)}" data-title="${esc(label)}">
           </div>`
         )
         .join("");
     } else if (activeTab === "ceiling") {
-      html += renderVisualBreather(
-        "assets/accent-blaze.svg",
-        "CEILING & RESET TARGETING",
-        "天井狙擊・棄台與朝一重置判別",
-        "已區分日本等價基準與台灣實戰保守進場時機",
-        "target"
-      );
       html += renderSectionCard({
         title: "天井・進場・棄台・朝一重置",
         iconName: "target",
         tone: "gold",
         blocks: s.ceiling?.blocks,
-        defaultOpenCount: 99,
-        jumpCollector: jumps,
       });
     } else if (activeTab === "cues") {
       const term = cueSearch.value.trim();
       clearCueSearch.classList.toggle("hidden", !term);
-      if (!term) {
-        html += renderVisualBreather(
-          "assets/accent-blaze.svg",
-          "HOT SIGNALS & MODE TELLS",
-          "關鍵示唆演出總整理",
-          "前兩區預設展開，其餘子分類可點擊展開或用上方搜尋快篩",
-          "flame"
-        );
-      }
       html += renderSectionCard({
         title: "特殊示唆演出總整理（決定追不追）",
         iconName: "trophy",
         tone: "gold",
         blocks: s.cues?.blocks,
         filterTerm: term,
-        defaultOpenCount: 2,
-        jumpCollector: jumps,
       });
     } else if (activeTab === "specs") {
-      html += renderVisualBreather(
-        "assets/accent-reel.jpg",
-        "REEL PLAY & SETTING SPEC",
-        "轉輪打法・小役確率・設定判別",
-        "包含基本瞄押、小役機率表與高設定核心特徵（可點擊展開各表）",
-        "gauge"
-      );
       html += renderSectionCard({
         title: "轉輪打法、小役確率與機制",
         iconName: "seven",
         tone: "gold",
         blocks: s.play?.blocks,
-        defaultOpenCount: 2,
-        jumpCollector: jumps,
       });
       if (s.specs?.blocks?.length) {
-        html += renderGlowDivider();
         html += renderSectionCard({
           title: "完整規格與設定判別",
           iconName: "gauge",
           tone: "info",
           blocks: s.specs.blocks,
-          defaultOpenCount: 2,
-          jumpCollector: jumps,
         });
       }
     }
 
     tabContent.innerHTML = html || `<div class="sec-block">此分頁暫無資料</div>`;
-    renderJumpPills(jumps);
-    bindInteractiveEnhancements();
-
     tabContent.querySelectorAll(".flow-img").forEach((img) => {
       img.addEventListener("click", () => openLightbox(img.src, img.dataset.title));
     });
@@ -691,7 +584,7 @@
     const c = found.card || {};
     const volTone = c.volatility === "高波動" ? "dc-danger" : "dc-cyan";
     const counterHtml = `
-      <div class="data-counter cols-4">
+      <div class="data-counter cols-2">
         <div class="dc-cell"><span class="dc-label">純增效率</span><span class="dc-val dc-gold">${esc(c.coin || "詳見內文")}</span></div>
         <div class="dc-cell"><span class="dc-label">機械割</span><span class="dc-val dc-ok">${esc(c.payout || "詳見設定表")}</span></div>
         <div class="dc-cell"><span class="dc-label">代幣單價</span><span class="dc-val dc-cyan">${esc(c.coinPrice || "一般貸")}</span></div>
@@ -800,12 +693,10 @@
   });
   closeLbBtn.addEventListener("click", closeLightbox);
 
-  // 註冊離線 Service Worker（僅於 http/https 網站模式啟用）
   if ("serviceWorker" in navigator && (location.protocol === "http:" || location.protocol === "https:")) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
 
-  // 支援 Hash 深連結（例：#id=罪惡王冠2&tab=cues）
   function checkHash() {
     const h = location.hash.replace(/^#/, "");
     if (!h) {

@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <!-- 全域共用 SVG 漸層定義（不設 display:none 以確保 iOS Safari 與 Chrome inline SVG 正常填色） -->
+  <!-- 全域共用 SVG 漸層定義 -->
   <svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;">
     <defs>
       <linearGradient id="slotGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -58,17 +58,16 @@
   </header>
 
   <main id="homeView" class="container">
-    <!-- 暗黑奢華 6.5 號機勝利主視覺 Hero -->
     <section class="home-hero rainbow-frame" aria-label="主視覺看板">
       <img class="hero-bg-img" src="./assets/hero-banner.jpg" alt="6.5 號機暗黑奢華 777 主視覺橫幅" loading="eager">
       <div class="hero-scrim" aria-hidden="true"></div>
       <div class="hero-body">
         <div class="hero-kicker">
           <span class="led-dot" aria-hidden="true"></span>
-          <span>SMART SLOT / 6.5 號機 VIP 實戰手冊</span>
+          <span>SMARTSLOT / 6.5 號機實戰手冊</span>
         </div>
         <h1 class="hero-title">日本 6.5 號機・斯洛實戰對策</h1>
-        <p class="hero-sub">邊打檯子邊單手秒查天井、棄台時機、關鍵示唆與實機流程圖。</p>
+        <p class="hero-sub">手機直式單手秒查天井、棄台、設定判別與流程圖。</p>
         <div class="data-counter hero-counter">
           <div class="dc-cell">
             <span class="dc-label">收錄機台</span>
@@ -87,14 +86,14 @@
     </section>
 
     <div class="search-wrap">
-      <input id="globalSearch" type="search" placeholder="搜尋機台或示唆（例：罪惡王冠、哥吉拉、惡魔獵人、3式機龍）" autocomplete="off">
+      <input id="globalSearch" type="search" placeholder="搜尋機台或示唆（例：東京喰種、海門城、月山、3式機龍）" autocomplete="off">
       <button id="clearGlobalSearch" class="clear-btn hidden" aria-label="清除搜尋">✕</button>
     </div>
     <div id="homeFilters" class="filter-bar" role="group" aria-label="篩選與排序">
-      <button class="filter-chip active" data-filter="newest">🆕 最新收錄</button>
-      <button class="filter-chip" data-filter="readme">📋 總表順序</button>
-      <button class="filter-chip" data-filter="high">🔥 高波動</button>
-      <button class="filter-chip" data-filter="bal">⚖️ 平衡型</button>
+      <button class="filter-chip active" data-filter="newest">最新收錄</button>
+      <button class="filter-chip" data-filter="readme">總表順序</button>
+      <button class="filter-chip" data-filter="high">高波動</button>
+      <button class="filter-chip" data-filter="bal">平衡型</button>
     </div>
     <div id="machineCount" class="subline"></div>
     <div id="machineGrid" class="machine-grid"></div>
@@ -104,16 +103,15 @@
     <div id="detailHero" class="detail-hero rainbow-frame"></div>
     <div class="sticky-nav-shell">
       <nav class="tab-bar" role="tablist" aria-label="攻略主要分頁">
-        <button class="tab-btn active" data-tab="overview">⚡ 速查總覽</button>
-        <button class="tab-btn" data-tab="flow">🗺️ 流程圖</button>
-        <button class="tab-btn" data-tab="ceiling">🎯 天井棄台</button>
-        <button class="tab-btn" data-tab="cues">🔍 關鍵示唆</button>
-        <button class="tab-btn" data-tab="specs">📊 打法設定</button>
+        <button class="tab-btn active" data-tab="overview">速查</button>
+        <button class="tab-btn" data-tab="flow">流程圖</button>
+        <button class="tab-btn" data-tab="ceiling">天井</button>
+        <button class="tab-btn" data-tab="cues">示唆</button>
+        <button class="tab-btn" data-tab="specs">設定</button>
       </nav>
-      <nav id="jumpPills" class="jump-pills hidden" aria-label="章節快速跳轉"></nav>
     </div>
     <div id="cueFilterBar" class="cue-filter hidden">
-      <input id="cueSearch" type="search" placeholder="快篩這台的示唆（例：真名、水着、綠背景、119）" autocomplete="off">
+      <input id="cueSearch" type="search" placeholder="快篩這台的示唆（例：月山、海門城、裏ボタン、水着）" autocomplete="off">
       <button id="clearCueSearch" class="clear-btn hidden" aria-label="清除快篩">✕</button>
     </div>
     <section id="tabContent" class="tab-content"></section>
