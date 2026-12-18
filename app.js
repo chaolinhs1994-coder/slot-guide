@@ -481,6 +481,35 @@
     if (b.type === "table") {
       return renderTable(b, filterTerm);
     }
+    if (b.type === "gallery") {
+      const items = (b.items || []).filter((it) => {
+        if (!filterTerm) return true;
+        return (it.alt || "").toLowerCase().includes(filterTerm.toLowerCase());
+      });
+      if (!items.length) return "";
+      if (items.length === 1) {
+        const it = items[0];
+        return `
+          <div class="cue-single">
+            <div class="cue-tile">
+              <img class="cue-img" src="./${esc(it.src)}" alt="${esc(it.alt)}" data-title="${esc(it.alt)}" loading="lazy">
+              <div class="cue-cap"><span class="cue-zoom">🔍 點擊放大</span>${formatInline(it.alt, filterTerm)}</div>
+            </div>
+          </div>`;
+      }
+      return `
+        <div class="cue-gallery">
+          ${items
+            .map(
+              (it) => `
+            <div class="cue-tile">
+              <img class="cue-img" src="./${esc(it.src)}" alt="${esc(it.alt)}" data-title="${esc(it.alt)}" loading="lazy">
+              <div class="cue-cap">${formatInline(it.alt, filterTerm)}</div>
+            </div>`
+            )
+            .join("")}
+        </div>`;
+    }
     return "";
   }
 
@@ -634,7 +663,7 @@
     }
 
     tabContent.innerHTML = html || `<div class="sec-block">此分頁暫無資料</div>`;
-    tabContent.querySelectorAll(".flow-img").forEach((img) => {
+    tabContent.querySelectorAll(".flow-img, .cue-img").forEach((img) => {
       img.addEventListener("click", () => openLightbox(img.src, img.dataset.title));
     });
     updateReadProgress();
