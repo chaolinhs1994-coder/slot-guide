@@ -1,8 +1,9 @@
-const CACHE_NAME = "slot-guide-20261218-165433";
+const CACHE_NAME = "slot-guide-20261219-000614";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
+  "./icons.js",
   "./app.js",
   "./manifest.json",
   "./icon.svg",
@@ -12,6 +13,10 @@ const CORE_ASSETS = [
   "./data/guides.js"
 ];
 const IMAGE_ASSETS = [
+  "./assets/accent-blaze.svg",
+  "./assets/accent-reel.jpg",
+  "./assets/accent-victory.jpg",
+  "./assets/hero-banner.jpg",
   "./images/%E4%B8%BB%E5%BD%B9%E9%8C%A2%E5%BD%A25/%E4%B8%BB%E5%BD%B9%E9%8C%A2%E5%BD%A25_%E5%AF%A6%E6%A9%9F%E6%B5%81%E7%A8%8B%E5%9C%96_%E7%B9%81%E4%B8%AD.jpg",
   "./images/%E4%B8%BB%E5%BD%B9%E9%8C%A2%E5%BD%A25/%E4%B8%BB%E5%BD%B9%E9%8C%A2%E5%BD%A25_%E6%97%A5%E6%96%87%E5%AF%A6%E6%A9%9F%E6%B5%81%E7%A8%8B%E5%9C%96.jpg",
   "./images/%E4%B8%BB%E5%BD%B9%E9%8C%A2%E5%BD%A25/%E4%B8%BB%E5%BD%B9%E9%8C%A2%E5%BD%A25_%E6%B5%81%E7%A8%8B%E5%9C%96.png",
@@ -112,7 +117,7 @@ self.addEventListener("fetch", (e) => {
   const reqUrl = new URL(e.request.url);
   if (reqUrl.origin !== self.location.origin) return;
 
-  const isImg = reqUrl.pathname.includes("/images/") || /\.(png|jpe?g|webp|gif|svg)$/i.test(reqUrl.pathname);
+  const isImg = reqUrl.pathname.includes("/images/") || reqUrl.pathname.includes("/assets/") || /\.(png|jpe?g|webp|gif|svg)$/i.test(reqUrl.pathname);
   if (isImg) {
     // 圖片採 Cache-First，現場秒開且節省流量
     e.respondWith(

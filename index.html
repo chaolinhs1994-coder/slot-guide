@@ -3,29 +3,91 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0e1117">
+  <meta name="theme-color" content="#0A0C12">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="斯洛對策">
-  <title>日本斯洛對策｜手機攻略站</title>
+  <title>日本斯洛對策｜6.5 號機實戰手冊</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;900&family=Orbitron:wght@700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
+  <!-- 全域共用 SVG 漸層定義（不設 display:none 以確保 iOS Safari 與 Chrome inline SVG 正常填色） -->
+  <svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;">
+    <defs>
+      <linearGradient id="slotGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FFE694"/>
+        <stop offset="48%" stop-color="#F5C542"/>
+        <stop offset="100%" stop-color="#D4AF37"/>
+      </linearGradient>
+      <linearGradient id="slotCrimsonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FF7A90"/>
+        <stop offset="100%" stop-color="#FF3B5C"/>
+      </linearGradient>
+      <linearGradient id="slotCyanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#93E2FE"/>
+        <stop offset="100%" stop-color="#38BDF8"/>
+      </linearGradient>
+      <linearGradient id="slotEmeraldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#6EE7B7"/>
+        <stop offset="100%" stop-color="#34D399"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <!-- 頂部確定虹光閱讀進度條 -->
+  <div class="read-progress" aria-hidden="true">
+    <div id="readProgressFill" class="read-progress-fill"></div>
+  </div>
+
   <header class="topbar">
     <div class="topbar-inner">
       <button id="backBtn" class="icon-btn hidden" aria-label="返回機台列表">← 返回</button>
-      <div class="brand" id="topbarTitle">🎰 斯洛對策手冊</div>
+      <div class="brand" id="topbarTitle">
+        <span id="brandIconHost" class="brand-ico"></span>
+        <span id="brandText">斯洛對策手冊</span>
+      </div>
       <button id="themeBtn" class="icon-btn" aria-label="切換深淺色模式">☀️ 亮色</button>
     </div>
   </header>
 
   <main id="homeView" class="container">
+    <!-- 暗黑奢華 6.5 號機勝利主視覺 Hero -->
+    <section class="home-hero rainbow-frame" aria-label="主視覺看板">
+      <img class="hero-bg-img" src="./assets/hero-banner.jpg" alt="6.5 號機暗黑奢華 777 主視覺橫幅" loading="eager">
+      <div class="hero-scrim" aria-hidden="true"></div>
+      <div class="hero-body">
+        <div class="hero-kicker">
+          <span class="led-dot" aria-hidden="true"></span>
+          <span>SMART SLOT / 6.5 號機 VIP 實戰手冊</span>
+        </div>
+        <h1 class="hero-title">日本 6.5 號機・斯洛實戰對策</h1>
+        <p class="hero-sub">邊打檯子邊單手秒查天井、棄台時機、關鍵示唆與實機流程圖。</p>
+        <div class="data-counter hero-counter">
+          <div class="dc-cell">
+            <span class="dc-label">收錄機台</span>
+            <span class="dc-val dc-gold" id="heroMachineCount">--</span>
+          </div>
+          <div class="dc-cell">
+            <span class="dc-label">資料更新</span>
+            <span class="dc-val dc-cyan" id="heroUpdatedDate">--</span>
+          </div>
+          <div class="dc-cell">
+            <span class="dc-label">PWA 狀態</span>
+            <span class="dc-val dc-ok">離線 OK</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <div class="search-wrap">
-      <input id="globalSearch" type="search" placeholder="搜尋機台或示唆（例：哥吉拉、惡魔獵人、千冬、3式機龍）" autocomplete="off">
+      <input id="globalSearch" type="search" placeholder="搜尋機台或示唆（例：罪惡王冠、哥吉拉、惡魔獵人、3式機龍）" autocomplete="off">
       <button id="clearGlobalSearch" class="clear-btn hidden" aria-label="清除搜尋">✕</button>
     </div>
     <div id="homeFilters" class="filter-bar" role="group" aria-label="篩選與排序">
@@ -39,16 +101,19 @@
   </main>
 
   <main id="detailView" class="container hidden">
-    <div id="detailHero" class="detail-hero"></div>
-    <nav class="tab-bar" role="tablist">
-      <button class="tab-btn active" data-tab="overview">⚡ 速查</button>
-      <button class="tab-btn" data-tab="flow">🗺️ 流程圖</button>
-      <button class="tab-btn" data-tab="ceiling">🎯 天井棄台</button>
-      <button class="tab-btn" data-tab="cues">🔍 關鍵示唆</button>
-      <button class="tab-btn" data-tab="specs">📊 打法設定</button>
-    </nav>
+    <div id="detailHero" class="detail-hero rainbow-frame"></div>
+    <div class="sticky-nav-shell">
+      <nav class="tab-bar" role="tablist" aria-label="攻略主要分頁">
+        <button class="tab-btn active" data-tab="overview">⚡ 速查總覽</button>
+        <button class="tab-btn" data-tab="flow">🗺️ 流程圖</button>
+        <button class="tab-btn" data-tab="ceiling">🎯 天井棄台</button>
+        <button class="tab-btn" data-tab="cues">🔍 關鍵示唆</button>
+        <button class="tab-btn" data-tab="specs">📊 打法設定</button>
+      </nav>
+      <nav id="jumpPills" class="jump-pills hidden" aria-label="章節快速跳轉"></nav>
+    </div>
     <div id="cueFilterBar" class="cue-filter hidden">
-      <input id="cueSearch" type="search" placeholder="快篩這台的示唆（例：綠背景、マイキー、女神、119）" autocomplete="off">
+      <input id="cueSearch" type="search" placeholder="快篩這台的示唆（例：真名、水着、綠背景、119）" autocomplete="off">
       <button id="clearCueSearch" class="clear-btn hidden" aria-label="清除快篩">✕</button>
     </div>
     <section id="tabContent" class="tab-content"></section>
@@ -72,6 +137,7 @@
   <button id="scrollTopBtn" class="scroll-top-btn hidden" aria-label="回到頂部">↑ 頂部</button>
 
   <script src="./data/guides.js"></script>
+  <script src="./icons.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

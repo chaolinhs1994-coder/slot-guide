@@ -4,8 +4,8 @@
   "description": "日本 6.5 號機 / スマスロ 速查、關鍵示唆與實機流程圖手機手冊",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0e1117",
-  "theme_color": "#0e1117",
+  "background_color": "#0A0C12",
+  "theme_color": "#0A0C12",
   "icons": [
     {
       "src": "./icon-180.png",
