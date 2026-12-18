@@ -12,7 +12,9 @@
   const brandText = document.getElementById("brandText");
   const readProgressFill = document.getElementById("readProgressFill");
   const heroMachineCount = document.getElementById("heroMachineCount");
-  const heroUpdatedDate = document.getElementById("heroUpdatedDate");
+  const heroFavCount = document.getElementById("heroFavCount");
+  const favFilterChip = document.getElementById("favFilterChip");
+  const toastEl = document.getElementById("toast");
 
   const globalSearch = document.getElementById("globalSearch");
   const clearGlobalSearch = document.getElementById("clearGlobalSearch");
@@ -40,6 +42,58 @@
   let activeTab = "overview";
   let homeFilter = "newest";
   let lbZoom = 100;
+  let toastTimer = null;
+
+  const FAV_KEY = "slot_favorites";
+  function loadFavorites() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(FAV_KEY) || "[]");
+      if (Array.isArray(raw)) return new Set(raw.map(String));
+    } catch (_) {}
+    return new Set();
+  }
+  const favSet = loadFavorites();
+
+  function saveFavorites() {
+    try {
+      localStorage.setItem(FAV_KEY, JSON.stringify(Array.from(favSet)));
+    } catch (_) {}
+  }
+
+  function isFav(id) {
+    return favSet.has(String(id));
+  }
+
+  function syncFavCounters() {
+    if (heroFavCount) heroFavCount.textContent = `${favSet.size} 台`;
+    if (favFilterChip) {
+      favFilterChip.textContent = favSet.size > 0 ? `★ 最愛 ${favSet.size}` : "★ 最愛";
+    }
+  }
+
+  function showToast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.remove("hidden");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastEl.classList.add("hidden");
+    }, 1500);
+  }
+
+  function toggleFav(id) {
+    const key = String(id);
+    if (favSet.has(key)) {
+      favSet.delete(key);
+      showToast("已取消訂選");
+    } else {
+      favSet.add(key);
+      showToast("★ 已加入我的最愛");
+    }
+    saveFavorites();
+    syncFavCounters();
+    return favSet.has(key);
+  }
 
   const prefersReducedMotion =
     window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -63,7 +117,7 @@
   });
 
   if (heroMachineCount) heroMachineCount.textContent = `${guides.length} 台`;
-  if (heroUpdatedDate) heroUpdatedDate.textContent = DATA.generatedAt || "--";
+  syncFavCounters();
 
   const savedTheme = localStorage.getItem("slot_theme") || "dark";
   if (savedTheme === "light") {
@@ -167,6 +221,7 @@
     const ql = q.toLowerCase();
 
     let matched = guides.filter((g) => {
+      if (homeFilter === "fav" && !isFav(g.id)) return false;
       if (homeFilter === "high" && g.card?.volatility !== "高波動") return false;
       if (homeFilter === "bal" && g.card?.volatility !== "平衡") return false;
       if (!ql) return true;
@@ -178,7 +233,11 @@
       );
     });
 
+    // 已訂選機台於任意分頁皆自動置頂，同組內保留原排序
     matched = matched.slice().sort((a, b) => {
+      const fa = isFav(a.id) ? 1 : 0;
+      const fb = isFav(b.id) ? 1 : 0;
+      if (fa !== fb) return fb - fa;
       const oa = a.order || 0;
       const ob = b.order || 0;
       return homeFilter === "readme" ? oa - ob : ob - oa;
@@ -186,16 +245,31 @@
 
     machineCount.textContent = q
       ? `找到 ${matched.length} 台符合「${q}」的機台`
+      : homeFilter === "fav"
+      ? `我的最愛：共訂選 ${matched.length} 台機台`
       : `顯示 ${matched.length} / 共 ${guides.length} 台機台（離線速查與流程圖）`;
 
     if (!matched.length) {
-      machineGrid.innerHTML = `<div class="sec-block">找不到符合「${esc(q)}」的攻略，請換個關鍵字再試。</div>`;
+      if (homeFilter === "fav" && !q) {
+        machineGrid.innerHTML = `<div class="sec-block">尚未訂選任何最愛機台，點擊任一機台右上角的 ☆ 星號即可置頂收藏！<br><button id="resetToAllBtn" class="empty-cta">瀏覽全部機台</button></div>`;
+        const resetBtn = document.getElementById("resetToAllBtn");
+        if (resetBtn) {
+          resetBtn.addEventListener("click", () => {
+            homeFilter = "newest";
+            filterChips.forEach((c) => c.classList.toggle("active", c.dataset.filter === "newest"));
+            renderHome();
+          });
+        }
+      } else {
+        machineGrid.innerHTML = `<div class="sec-block">找不到符合「${esc(q)}」的攻略，請換個關鍵字再試。</div>`;
+      }
       updateReadProgress();
       return;
     }
 
     machineGrid.innerHTML = matched
       .map((g) => {
+        const fav = isFav(g.id);
         const volCls = g.card.volatility === "高波動" ? "vol-high" : "vol-bal";
         const subParts = [];
         if (g.jpTitle) subParts.push(esc(g.jpTitle));
@@ -217,10 +291,13 @@
           }
         }
         return `
-          <article class="machine-card" data-id="${esc(g.id)}">
+          <article class="machine-card${fav ? " is-fav" : ""}" data-id="${esc(g.id)}">
             <div class="mc-head">
               <div class="mc-title">${esc(g.title)}</div>
-              <span class="badge ${volCls}">${esc(g.card.volatility)}</span>
+              <div class="mc-actions">
+                <span class="badge ${volCls}">${esc(g.card.volatility)}</span>
+                <button class="fav-btn${fav ? " is-fav" : ""}" data-fav="${esc(g.id)}" aria-label="${fav ? "取消訂選" : "訂選為我的最愛"}" aria-pressed="${fav}">${ico(fav ? "starSolid" : "star", "ico-sm", "gold")}</button>
+              </div>
             </div>
             ${subLine ? `<div class="mc-jp">${subLine}</div>` : ""}
             <div class="badges">${badgeList.join("")}</div>
@@ -231,6 +308,14 @@
         `;
       })
       .join("");
+
+    machineGrid.querySelectorAll(".fav-btn").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleFav(btn.dataset.fav);
+        renderHome();
+      });
+    });
 
     machineGrid.querySelectorAll(".machine-card").forEach((el) => {
       el.addEventListener("click", () => openGuide(el.dataset.id, q));
@@ -592,15 +677,28 @@
       </div>
     `;
 
+    const fav = isFav(found.id);
     detailHero.innerHTML = `
       <div class="detail-hero-bg" aria-hidden="true"></div>
       <div class="detail-hero-inner">
-        <div class="dh-title">${esc(found.title)}</div>
+        <div class="dh-top-row">
+          <div class="dh-title">${esc(found.title)}</div>
+          <button id="detailFavBtn" class="detail-fav-btn${fav ? " is-fav" : ""}" aria-pressed="${fav}">${ico(fav ? "starSolid" : "star", "ico-sm", "gold")}<span>${fav ? "已訂選" : "訂選"}</span></button>
+        </div>
         ${found.jpTitle ? `<div class="dh-jp">${esc(found.jpTitle)}</div>` : ""}
         ${heroMeta.length ? `<div class="dh-meta">${heroMeta.join("")}</div>` : ""}
         ${counterHtml}
       </div>
     `;
+    const detailFavBtn = document.getElementById("detailFavBtn");
+    if (detailFavBtn) {
+      detailFavBtn.addEventListener("click", () => {
+        const nowFav = toggleFav(found.id);
+        detailFavBtn.classList.toggle("is-fav", nowFav);
+        detailFavBtn.setAttribute("aria-pressed", String(nowFav));
+        detailFavBtn.innerHTML = `${ico(nowFav ? "starSolid" : "star", "ico-sm", "gold")}<span>${nowFav ? "已訂選" : "訂選"}</span>`;
+      });
+    }
     renderTab();
     window.scrollTo({ top: 0, behavior: "instant" });
     updateReadProgress();
@@ -612,6 +710,7 @@
     homeView.classList.remove("hidden");
     backBtn.classList.add("hidden");
     if (brandText) brandText.textContent = "斯洛對策手冊";
+    renderHome();
     window.scrollTo({ top: 0, behavior: "instant" });
     updateReadProgress();
   }

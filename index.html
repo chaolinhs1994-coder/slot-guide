@@ -74,8 +74,8 @@
             <span class="dc-val dc-gold" id="heroMachineCount">--</span>
           </div>
           <div class="dc-cell">
-            <span class="dc-label">資料更新</span>
-            <span class="dc-val dc-cyan" id="heroUpdatedDate">--</span>
+            <span class="dc-label">已訂最愛</span>
+            <span class="dc-val dc-cyan" id="heroFavCount">0 台</span>
           </div>
           <div class="dc-cell">
             <span class="dc-label">PWA 狀態</span>
@@ -90,8 +90,9 @@
       <button id="clearGlobalSearch" class="clear-btn hidden" aria-label="清除搜尋">✕</button>
     </div>
     <div id="homeFilters" class="filter-bar" role="group" aria-label="篩選與排序">
-      <button class="filter-chip active" data-filter="newest">最新收錄</button>
-      <button class="filter-chip" data-filter="readme">總表順序</button>
+      <button class="filter-chip" data-filter="fav" id="favFilterChip">★ 最愛</button>
+      <button class="filter-chip active" data-filter="newest">最新</button>
+      <button class="filter-chip" data-filter="readme">總表</button>
       <button class="filter-chip" data-filter="high">高波動</button>
       <button class="filter-chip" data-filter="bal">平衡型</button>
     </div>
@@ -133,6 +134,7 @@
   </div>
 
   <button id="scrollTopBtn" class="scroll-top-btn hidden" aria-label="回到頂部">↑ 頂部</button>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="./data/guides.js"></script>
   <script src="./icons.js"></script>
