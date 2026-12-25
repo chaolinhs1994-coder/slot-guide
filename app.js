@@ -7,19 +7,34 @@
   const homeView = document.getElementById("homeView");
   const detailView = document.getElementById("detailView");
   const backBtn = document.getElementById("backBtn");
+  const fxBtn = document.getElementById("fxBtn");
   const themeBtn = document.getElementById("themeBtn");
   const brandIconHost = document.getElementById("brandIconHost");
   const brandText = document.getElementById("brandText");
   const readProgressFill = document.getElementById("readProgressFill");
+
   const heroMachineCount = document.getElementById("heroMachineCount");
+  const heroHighCount = document.getElementById("heroHighCount");
+  const heroBalCount = document.getElementById("heroBalCount");
   const heroFavCount = document.getElementById("heroFavCount");
+  const heroFilterBtns = Array.from(document.querySelectorAll("[data-hero-filter]"));
+
+  const volIconHost = document.getElementById("volIconHost");
+  const volPanelToggle = document.getElementById("volPanelToggle");
+  const volPanelBody = document.getElementById("volPanelBody");
+  const volSplitBar = document.getElementById("volSplitBar");
+  const volMiniLegend = document.getElementById("volMiniLegend");
+  const volTierGrid = document.getElementById("volTierGrid");
+
   const favFilterChip = document.getElementById("favFilterChip");
   const toastEl = document.getElementById("toast");
 
   const globalSearch = document.getElementById("globalSearch");
   const clearGlobalSearch = document.getElementById("clearGlobalSearch");
   const filterChips = Array.from(document.querySelectorAll(".filter-chip"));
+  const homeSort = document.getElementById("homeSort");
   const machineCount = document.getElementById("machineCount");
+  const clearSubTierBtn = document.getElementById("clearSubTierBtn");
   const machineGrid = document.getElementById("machineGrid");
   const scrollTopBtn = document.getElementById("scrollTopBtn");
 
@@ -38,13 +53,29 @@
   const zoomResetBtn = document.getElementById("zoomResetBtn");
   const closeLbBtn = document.getElementById("closeLbBtn");
 
+  // 6 階波動分級定義（與 build_app.py 完全對應）
+  const TIER_DEFS = [
+    { key: "extreme", label: "極荒波", camp: "高波動", range: "≥4.5円", color: "#E879F9" },
+    { key: "high", label: "高波動", camp: "高波動", range: "4.0–4.4円", color: "#FF3B5C" },
+    { key: "midhigh", label: "準荒波", camp: "高波動", range: "3.5–3.9円", color: "#F59E0B" },
+    { key: "bal_burst", label: "平衡偏爆", camp: "平衡", range: "3.1–3.5円", color: "#38BDF8" },
+    { key: "balanced", label: "標準平衡", camp: "平衡", range: "3.0–3.2円", color: "#0EA5E9" },
+    { key: "mild", label: "溫和BT", camp: "平衡", range: "<3.0円", color: "#34D399" },
+  ];
+  const TIER_MAP = Object.fromEntries(TIER_DEFS.map((t) => [t.key, t]));
+
   let activeGuide = null;
   let activeTab = "overview";
-  let homeFilter = "newest";
+  let homeFilter = "all";
+  let volSubFilter = "";
+  let sortMode = "intro";
   let lbZoom = 100;
   let toastTimer = null;
+  let lastPopFavId = "";
 
   const FAV_KEY = "slot_favorites";
+  const FX_KEY = "slot_fx";
+
   function loadFavorites() {
     try {
       const raw = JSON.parse(localStorage.getItem(FAV_KEY) || "[]");
@@ -85,9 +116,11 @@
     const key = String(id);
     if (favSet.has(key)) {
       favSet.delete(key);
+      lastPopFavId = "";
       showToast("已取消訂選");
     } else {
       favSet.add(key);
+      lastPopFavId = key;
       showToast("★ 已加入我的最愛");
     }
     saveFavorites();
@@ -98,10 +131,10 @@
   const prefersReducedMotion =
     window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // 頂部導覽與 5 欄均分分頁鈕圖示
-  if (brandIconHost) {
-    brandIconHost.innerHTML = ico("crown", "ico-lg", "gold");
-  }
+  // 頂部圖示與 5 欄均分分頁圖示
+  if (brandIconHost) brandIconHost.innerHTML = ico("crown", "ico-lg", "gold");
+  if (volIconHost) volIconHost.innerHTML = ico("sliders", "ico-sm", "gold");
+
   const TAB_ICON_MAP = {
     overview: ["bolt", "速查"],
     flow: ["map", "流程圖"],
@@ -116,9 +149,21 @@
     }
   });
 
-  if (heroMachineCount) heroMachineCount.textContent = `${guides.length} 台`;
+  // 統計 46 台波動陣營與細分等級
+  const totalCount = guides.length;
+  const highCount = guides.filter((g) => g.card?.volatility === "高波動").length;
+  const balCount = guides.filter((g) => g.card?.volatility === "平衡").length;
+  const tierCounts = {};
+  TIER_DEFS.forEach((t) => {
+    tierCounts[t.key] = guides.filter((g) => (g.card?.volTier || "balanced") === t.key).length;
+  });
+
+  if (heroMachineCount) heroMachineCount.textContent = `${totalCount} 台`;
+  if (heroHighCount) heroHighCount.textContent = `${highCount} 台`;
+  if (heroBalCount) heroBalCount.textContent = `${balCount} 台`;
   syncFavCounters();
 
+  // 初始化深淺色模式
   const savedTheme = localStorage.getItem("slot_theme") || "dark";
   if (savedTheme === "light") {
     document.body.classList.add("light");
@@ -130,6 +175,27 @@
     localStorage.setItem("slot_theme", isLight ? "light" : "dark");
     themeBtn.textContent = isLight ? "🌙 深色" : "☀️ 亮色";
   });
+
+  // 初始化克制流光特效開關
+  function applyFxState(fxOn) {
+    document.body.classList.toggle("fx-off", !fxOn);
+    if (fxBtn) {
+      fxBtn.classList.toggle("fx-active", fxOn);
+      fxBtn.setAttribute("aria-pressed", String(fxOn));
+      fxBtn.textContent = fxOn ? "✨ 特效" : "⚡ 省電";
+    }
+  }
+  const savedFx = localStorage.getItem(FX_KEY);
+  applyFxState(savedFx !== "off");
+
+  if (fxBtn) {
+    fxBtn.addEventListener("click", () => {
+      const nextOn = document.body.classList.contains("fx-off");
+      localStorage.setItem(FX_KEY, nextOn ? "on" : "off");
+      applyFxState(nextOn);
+      showToast(nextOn ? "✨ 已開啟流光特效" : "已切換省電靜態模式");
+    });
+  }
 
   function esc(str) {
     return String(str || "")
@@ -147,6 +213,64 @@
       .replace(/[*_`]/g, "")
       .replace(/\s+/g, " ")
       .trim();
+  }
+
+  function renderVolMeter(level, tier) {
+    const lv = Math.max(1, Math.min(5, Number(level) || 2));
+    const tKey = TIER_MAP[tier] ? tier : "balanced";
+    let segs = "";
+    for (let i = 1; i <= 5; i += 1) {
+      segs += `<span class="vol-seg${i <= lv ? ` on lv-${tKey}` : ""}"></span>`;
+    }
+    return `<span class="vol-meter" title="波動強度 ${lv}/5" aria-label="波動強度 ${lv}/5">${segs}</span>`;
+  }
+
+  // 渲染波動度分析總覽面板（6 段比例條＋6 階細分篩選膠囊）
+  function renderVolPanel() {
+    if (!volSplitBar || !volMiniLegend || !volTierGrid) return;
+    volSplitBar.innerHTML = TIER_DEFS.filter((t) => tierCounts[t.key] > 0)
+      .map((t) => {
+        const pct = totalCount > 0 ? (tierCounts[t.key] / totalCount) * 100 : 0;
+        return `<span class="vs-seg vs-${t.key}" style="width:${pct.toFixed(2)}%" title="${t.label} ${tierCounts[t.key]} 台"></span>`;
+      })
+      .join("");
+
+    const highPct = totalCount > 0 ? Math.round((highCount / totalCount) * 100) : 0;
+    const balPct = 100 - highPct;
+    volMiniLegend.innerHTML = `
+      <span class="vml-item"><span class="vml-dot" style="background:#FF3B5C"></span>高波動 ${highCount} 台（${highPct}%）</span>
+      <span class="vml-item"><span class="vml-dot" style="background:#38BDF8"></span>平衡型 ${balCount} 台（${balPct}%）</span>
+      <span class="vml-item"><span class="vml-dot" style="background:#E879F9"></span>極荒波 ${tierCounts.extreme} 台</span>
+    `;
+
+    volTierGrid.innerHTML = TIER_DEFS.map(
+      (t) => `
+      <button type="button" class="vt-chip vt-${t.key}${volSubFilter === t.key ? " active" : ""}" data-tier="${t.key}">
+        <span class="vt-name">${t.label}</span>
+        <span class="vt-cnt">${tierCounts[t.key]} 台・${t.range}</span>
+      </button>`
+    ).join("");
+
+    volTierGrid.querySelectorAll(".vt-chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tk = btn.dataset.tier;
+        volSubFilter = volSubFilter === tk ? "" : tk;
+        if (volSubFilter) {
+          homeFilter = "all";
+          filterChips.forEach((c) => c.classList.toggle("active", c.dataset.filter === "all"));
+        }
+        renderVolPanel();
+        renderHome();
+      });
+    });
+  }
+
+  if (volPanelToggle && volPanelBody) {
+    volPanelToggle.addEventListener("click", () => {
+      const expanded = volPanelToggle.getAttribute("aria-expanded") === "true";
+      volPanelToggle.setAttribute("aria-expanded", String(!expanded));
+      volPanelBody.classList.toggle("hidden", expanded);
+    });
   }
 
   // 柔和強化斯洛關鍵數字（僅著色與等寬，不加雜亂方框邊）
@@ -191,7 +315,7 @@
     s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
     s = s.replace(/\*(?!\s)([^*\n]+?)(?<!\s)\*/g, '<em class="inline-note">$1</em>');
     s = s.replace(
-      /(設定\s*6\s*濃厚|設定\s*6\s*確定|天國濃厚|天國模式濃厚|絕不棄台|不可離席|必進本前兆|100%\s*保底)/g,
+      /(設定\s*[456]\s*以上(?:濃厚|確定)?|設定\s*6\s*濃厚|設定\s*6\s*確定|天國濃厚|天國模式濃厚|絕不棄台|不可離席|必進本前兆|100%\s*保底)/g,
       '<span class="hl-ok">$1</span>'
     );
     s = s.replace(/(❌|不可棄台|絕對不要走|切勿|違規)/g, '<span class="hl-danger">$1</span>');
@@ -215,15 +339,39 @@
     readProgressFill.style.width = pct.toFixed(1) + "%";
   }
 
+  function shortPurityVal(g) {
+    const c = g.card || {};
+    if (c.purityMax > 0) return `${c.purityMax.toFixed(1)} 枚/G`;
+    if (String(c.coin || "").includes("真實獎金")) return "真實獎金+BT";
+    return c.coin || "—";
+  }
+
+  function shortWariVal(g) {
+    const w = Number(g.card?.maxWari) || 0;
+    return w > 0 ? `${w.toFixed(1)}%` : "—";
+  }
+
+  function syncHeroActiveBtns() {
+    heroFilterBtns.forEach((btn) => {
+      const active = !volSubFilter && btn.dataset.heroFilter === homeFilter;
+      btn.classList.toggle("is-active", active);
+    });
+  }
+
   function renderHome() {
     const q = globalSearch.value.trim();
     clearGlobalSearch.classList.toggle("hidden", !q);
     const ql = q.toLowerCase();
 
+    syncHeroActiveBtns();
+
     let matched = guides.filter((g) => {
+      const c = g.card || {};
+      if (volSubFilter && c.volTier !== volSubFilter) return false;
       if (homeFilter === "fav" && !isFav(g.id)) return false;
-      if (homeFilter === "high" && g.card?.volatility !== "高波動") return false;
-      if (homeFilter === "bal" && g.card?.volatility !== "平衡") return false;
+      if (homeFilter === "high" && c.volatility !== "高波動") return false;
+      if (homeFilter === "bal" && c.volatility !== "平衡") return false;
+      if (homeFilter === "reset" && !c.hasResetShorten) return false;
       if (!ql) return true;
       return (
         g.title.toLowerCase().includes(ql) ||
@@ -233,35 +381,72 @@
       );
     });
 
-    // 已訂選機台於任意分頁皆自動置頂，同組內保留原排序
+    // 已訂選機台於任何排序皆自動置頂；其餘依所選專業排序呈現
     matched = matched.slice().sort((a, b) => {
       const fa = isFav(a.id) ? 1 : 0;
       const fb = isFav(b.id) ? 1 : 0;
       if (fa !== fb) return fb - fa;
-      const oa = a.order || 0;
-      const ob = b.order || 0;
-      return homeFilter === "readme" ? oa - ob : ob - oa;
+
+      const ca = a.card || {};
+      const cb = b.card || {};
+      const ma = a.meta || {};
+      const mb = b.meta || {};
+
+      if (sortMode === "vol_desc") {
+        return (cb.coinPriceNum - ca.coinPriceNum) || (cb.purityMax - ca.purityMax) || (mb.introSort - ma.introSort);
+      }
+      if (sortMode === "vol_asc") {
+        return (ca.coinPriceNum - cb.coinPriceNum) || (ca.purityMax - cb.purityMax) || (mb.introSort - ma.introSort);
+      }
+      if (sortMode === "purity") {
+        return (cb.purityMax - ca.purityMax) || (cb.coinPriceNum - ca.coinPriceNum);
+      }
+      if (sortMode === "wari") {
+        return (cb.maxWari - ca.maxWari) || (cb.coinPriceNum - ca.coinPriceNum);
+      }
+      if (sortMode === "readme") {
+        return (a.order || 0) - (b.order || 0);
+      }
+      // 預設：intro 最新導入優先
+      return (mb.introSort - ma.introSort) || ((b.order || 0) - (a.order || 0));
     });
 
-    machineCount.textContent = q
-      ? `找到 ${matched.length} 台符合「${q}」的機台`
-      : homeFilter === "fav"
-      ? `我的最愛：共訂選 ${matched.length} 台機台`
-      : `顯示 ${matched.length} / 共 ${guides.length} 台機台（離線速查與流程圖）`;
+    if (volSubFilter && TIER_MAP[volSubFilter]) {
+      machineCount.textContent = `${TIER_MAP[volSubFilter].label}：${matched.length} 台`;
+      if (clearSubTierBtn) {
+        clearSubTierBtn.textContent = `✕ 清除「${TIER_MAP[volSubFilter].label}」`;
+        clearSubTierBtn.classList.remove("hidden");
+      }
+    } else {
+      if (clearSubTierBtn) clearSubTierBtn.classList.add("hidden");
+      machineCount.textContent = q
+        ? `找到 ${matched.length} 台符合「${q}」`
+        : homeFilter === "fav"
+        ? `最愛置頂：${matched.length} 台`
+        : homeFilter === "high"
+        ? `高波動陣營：${matched.length} 台`
+        : homeFilter === "bal"
+        ? `平衡型陣營：${matched.length} 台`
+        : homeFilter === "reset"
+        ? `朝一重置優遇：${matched.length} 台`
+        : `共 ${matched.length} / ${guides.length} 台`;
+    }
 
     if (!matched.length) {
-      if (homeFilter === "fav" && !q) {
+      if (homeFilter === "fav" && !q && !volSubFilter) {
         machineGrid.innerHTML = `<div class="sec-block">尚未訂選任何最愛機台，點擊任一機台右上角的 ☆ 星號即可置頂收藏！<br><button id="resetToAllBtn" class="empty-cta">瀏覽全部機台</button></div>`;
         const resetBtn = document.getElementById("resetToAllBtn");
         if (resetBtn) {
           resetBtn.addEventListener("click", () => {
-            homeFilter = "newest";
-            filterChips.forEach((c) => c.classList.toggle("active", c.dataset.filter === "newest"));
+            homeFilter = "all";
+            volSubFilter = "";
+            filterChips.forEach((c) => c.classList.toggle("active", c.dataset.filter === "all"));
+            renderVolPanel();
             renderHome();
           });
         }
       } else {
-        machineGrid.innerHTML = `<div class="sec-block">找不到符合「${esc(q)}」的攻略，請換個關鍵字再試。</div>`;
+        machineGrid.innerHTML = `<div class="sec-block">找不到符合「${esc(q || (TIER_MAP[volSubFilter]?.label || ""))}」的攻略，請調整條件再試。</div>`;
       }
       updateReadProgress();
       return;
@@ -270,16 +455,18 @@
     machineGrid.innerHTML = matched
       .map((g) => {
         const fav = isFav(g.id);
-        const volCls = g.card.volatility === "高波動" ? "vol-high" : "vol-bal";
+        const popCls = lastPopFavId === String(g.id) ? " pop" : "";
+        const c = g.card || {};
+        const tier = TIER_MAP[c.volTier] ? c.volTier : "balanced";
+        const tierLabel = c.volLabel || (c.volatility === "高波動" ? "高波動" : "標準平衡");
+        const priceShort = c.coinPriceNum > 0 ? ` ${c.coinPriceNum.toFixed(1)}円` : "";
+        const badgeIcon = c.volatility === "高波動" ? "🔥" : "⚖️";
+
         const subParts = [];
         if (g.jpTitle) subParts.push(esc(g.jpTitle));
         if (g.meta?.maker) subParts.push(esc(g.meta.maker));
-        const subLine = subParts.join("｜") + (g.meta?.intro ? `（${esc(g.meta.intro)}）` : "");
-
-        const badgeList = [];
-        if (g.card?.coin) badgeList.push(`<span class="badge gold">${esc(g.card.coin)}</span>`);
-        if (g.card?.payout) badgeList.push(`<span class="badge">${esc(g.card.payout)}</span>`);
-        if (g.card?.coinPrice) badgeList.push(`<span class="badge">單價 ${esc(g.card.coinPrice)}</span>`);
+        if (g.meta?.intro) subParts.push(esc(g.meta.intro));
+        const subLine = subParts.join("｜");
 
         let snipHtml = "";
         if (ql && !g.title.toLowerCase().includes(ql) && !(g.meta?.alias || "").toLowerCase().includes(ql)) {
@@ -290,24 +477,48 @@
             snipHtml = `<div class="match-snip">🔍 …${esc(g.searchText.slice(start, end))}…</div>`;
           }
         }
+
+        const campCls = c.volatility === "高波動" ? "ms-danger" : "ms-cyan";
+        const resetDot = c.hasResetShorten ? "・朝一優" : "";
+
         return `
-          <article class="machine-card${fav ? " is-fav" : ""}" data-id="${esc(g.id)}">
+          <article class="machine-card tier-${tier}${fav ? " is-fav" : ""}" data-id="${esc(g.id)}">
             <div class="mc-head">
               <div class="mc-title">${esc(g.title)}</div>
               <div class="mc-actions">
-                <span class="badge ${volCls}">${esc(g.card.volatility)}</span>
-                <button class="fav-btn${fav ? " is-fav" : ""}" data-fav="${esc(g.id)}" aria-label="${fav ? "取消訂選" : "訂選為我的最愛"}" aria-pressed="${fav}">${ico(fav ? "starSolid" : "star", "ico-sm", "gold")}</button>
+                <span class="badge tier-b-${tier}">${badgeIcon} ${esc(tierLabel)}${esc(priceShort)}</span>
+                <button class="fav-btn${fav ? " is-fav" : ""}${popCls}" data-fav="${esc(g.id)}" aria-label="${fav ? "取消訂選" : "訂選為我的最愛"}" aria-pressed="${fav}">${ico(fav ? "starSolid" : "star", "ico-sm", "gold")}</button>
               </div>
             </div>
-            ${subLine ? `<div class="mc-jp">${subLine}</div>` : ""}
-            <div class="badges">${badgeList.join("")}</div>
-            ${g.card?.position ? `<div class="mc-pos">${esc(g.card.position)}</div>` : ""}
-            <div class="mc-ceil">🎯 ${esc(g.card?.ceiling || "詳見內頁攻略")}</div>
+            <div class="mc-sub-row">
+              <div class="mc-jp">${subLine}</div>
+              ${renderVolMeter(c.volLevel, tier)}
+            </div>
+            <div class="mc-stats">
+              <div class="ms-cell">
+                <span class="ms-lbl">純增上限</span>
+                <span class="ms-val ms-gold">${esc(shortPurityVal(g))}</span>
+              </div>
+              <div class="ms-cell">
+                <span class="ms-lbl">設 6 機械割</span>
+                <span class="ms-val ms-ok">${esc(shortWariVal(g))}</span>
+              </div>
+              <div class="ms-cell">
+                <span class="ms-lbl">陣營定位</span>
+                <span class="ms-val ${campCls}">${esc(c.volatility || "平衡")}${resetDot}</span>
+              </div>
+            </div>
+            <div class="mc-actions-grid">
+              <div class="mc-ceil"><span class="mc-tag">🎯 天井</span>${esc(c.ceiling || "詳見內頁攻略")}</div>
+              <div class="mc-nerai"><span class="mc-tag">⚡ 狙い目</span>${esc(c.nerai || "詳見天井分頁")}</div>
+            </div>
             ${snipHtml}
           </article>
         `;
       })
       .join("");
+
+    lastPopFavId = "";
 
     machineGrid.querySelectorAll(".fav-btn").forEach((btn) => {
       btn.addEventListener("click", (e) => {
@@ -330,7 +541,6 @@
     });
     if (!rows.length) return "";
 
-    // 1. 2 欄表格：俐落鍵值列
     if (b.headers.length === 2) {
       return `<div class="kv-list">${rows
         .map(
@@ -343,7 +553,6 @@
         .join("")}</div>`;
     }
 
-    // 2. 3~4 欄極短純數據緊湊表（例如 設定 | CZ | AT | 機械割）：100% 滿寬直接看，絕不水平滑動
     const isShortCompact =
       b.headers.length <= 4 &&
       b.headers.every((h) => plainText(h).length <= 10) &&
@@ -365,7 +574,6 @@
         </div>`;
     }
 
-    // 3. 其餘所有較寬／長說明多欄表：全數轉為「直式數據卡片」，手機零左右滑動
     const restHeaders = b.headers.slice(1);
     const useGrid =
       b.headers.length >= 4 &&
@@ -571,16 +779,44 @@
     `;
   }
 
+  function renderProTrio(c) {
+    const cards = [];
+    if (c.nerai) {
+      cards.push(`
+        <div class="pt-card pt-nerai">
+          <div class="pt-head">${ico("zap", "ico-sm", "gold")}<span>30 秒決策：進場狙い目</span></div>
+          <div class="pt-val">${formatInline(c.nerai, "")}</div>
+        </div>`);
+    }
+    if (c.yame) {
+      cards.push(`
+        <div class="pt-card pt-yame">
+          <div class="pt-head">${ico("stop", "ico-sm", "danger")}<span>30 秒決策：棄台與必追</span></div>
+          <div class="pt-val">${formatInline(c.yame, "")}</div>
+        </div>`);
+    }
+    if (c.reset) {
+      cards.push(`
+        <div class="pt-card pt-reset">
+          <div class="pt-head">${ico("sunrise", "ico-sm", "info")}<span>30 秒決策：朝一重置恩惠</span></div>
+          <div class="pt-val">${formatInline(c.reset, "")}</div>
+        </div>`);
+    }
+    return cards.length ? `<div class="pro-trio">${cards.join("")}</div>` : "";
+  }
+
   function renderTab() {
     if (!activeGuide) return;
     const g = activeGuide;
     const s = g.sections || {};
+    const c = g.card || {};
     const isCueTab = activeTab === "cues";
     cueFilterBar.classList.toggle("hidden", !isCueTab);
     tabBtns.forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === activeTab));
 
     let html = "";
     if (activeTab === "overview") {
+      html += renderProTrio(c);
       html += renderSectionCard({
         title: "速查與玩法總覽",
         iconName: "bolt",
@@ -692,17 +928,34 @@
     const heroMeta = [];
     if (found.meta?.maker) heroMeta.push(`<span>🏭 ${esc(found.meta.maker)}</span>`);
     if (found.meta?.intro) heroMeta.push(`<span>📅 ${esc(found.meta.intro)}</span>`);
-    if (found.meta?.alias) heroMeta.push(`<span>💬 ${esc(found.meta.alias)}</span>`);
-    if (found.meta?.updated) heroMeta.push(`<span>🔄 更新 ${esc(found.meta.updated)}</span>`);
+    if (found.meta?.units) heroMeta.push(`<span>📦 ${esc(found.meta.units)}</span>`);
+    if (found.meta?.updated) heroMeta.push(`<span>🔄 ${esc(found.meta.updated)}</span>`);
 
     const c = found.card || {};
-    const volTone = c.volatility === "高波動" ? "dc-danger" : "dc-cyan";
+    const tier = TIER_MAP[c.volTier] ? c.volTier : "balanced";
+    const badgeIcon = c.volatility === "高波動" ? "🔥" : "⚖️";
+    const resetLabel = c.hasResetShorten ? "有短縮 / 優遇" : "無天井短縮";
+    const resetTone = c.hasResetShorten ? "dc-cyan" : "dc-gold";
+
+    const radarHtml = `
+      <div class="vol-radar">
+        <div class="vr-top">
+          <div class="vr-left">
+            <span class="badge tier-b-${tier}">${badgeIcon} ${esc(c.volLabel || c.volatility)}</span>
+            <span class="badge gold">${esc(c.volatility === "高波動" ? "高波動陣營" : "平衡型陣營")}</span>
+          </div>
+          ${renderVolMeter(c.volLevel, tier)}
+        </div>
+        ${c.volReason ? `<div class="vr-desc">${esc(c.volReason)}</div>` : ""}
+      </div>
+    `;
+
     const counterHtml = `
       <div class="data-counter cols-2">
         <div class="dc-cell"><span class="dc-label">純增效率</span><span class="dc-val dc-gold">${esc(c.coin || "詳見內文")}</span></div>
         <div class="dc-cell"><span class="dc-label">機械割</span><span class="dc-val dc-ok">${esc(c.payout || "詳見設定表")}</span></div>
-        <div class="dc-cell"><span class="dc-label">代幣單價</span><span class="dc-val dc-cyan">${esc(c.coinPrice || "一般貸")}</span></div>
-        <div class="dc-cell"><span class="dc-label">波動定位</span><span class="dc-val ${volTone}">${esc(c.volatility || "平衡")}</span></div>
+        <div class="dc-cell"><span class="dc-label">代幣單價</span><span class="dc-val dc-cyan">${esc(c.coinPrice || "實測")}</span></div>
+        <div class="dc-cell"><span class="dc-label">朝一重置</span><span class="dc-val ${resetTone}">${resetLabel}</span></div>
       </div>
     `;
 
@@ -716,6 +969,7 @@
         </div>
         ${found.jpTitle ? `<div class="dh-jp">${esc(found.jpTitle)}</div>` : ""}
         ${heroMeta.length ? `<div class="dh-meta">${heroMeta.join("")}</div>` : ""}
+        ${radarHtml}
         ${counterHtml}
       </div>
     `;
@@ -764,19 +1018,48 @@
     zoomResetBtn.textContent = lbZoom + "%";
   }
 
+  // 事件綁定
   backBtn.addEventListener("click", goHome);
   globalSearch.addEventListener("input", renderHome);
   clearGlobalSearch.addEventListener("click", () => {
     globalSearch.value = "";
     renderHome();
   });
-  filterChips.forEach((chip) => {
-    chip.addEventListener("click", () => {
-      homeFilter = chip.dataset.filter;
-      filterChips.forEach((c) => c.classList.toggle("active", c === chip));
+
+  heroFilterBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      homeFilter = btn.dataset.heroFilter;
+      volSubFilter = "";
+      filterChips.forEach((c) => c.classList.toggle("active", c.dataset.filter === homeFilter));
+      renderVolPanel();
       renderHome();
     });
   });
+
+  filterChips.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      homeFilter = chip.dataset.filter;
+      volSubFilter = "";
+      filterChips.forEach((c) => c.classList.toggle("active", c === chip));
+      renderVolPanel();
+      renderHome();
+    });
+  });
+
+  if (clearSubTierBtn) {
+    clearSubTierBtn.addEventListener("click", () => {
+      volSubFilter = "";
+      renderVolPanel();
+      renderHome();
+    });
+  }
+
+  if (homeSort) {
+    homeSort.addEventListener("change", () => {
+      sortMode = homeSort.value;
+      renderHome();
+    });
+  }
 
   window.addEventListener(
     "scroll",
@@ -824,6 +1107,8 @@
   if ("serviceWorker" in navigator && (location.protocol === "http:" || location.protocol === "https:")) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
+
+  renderVolPanel();
 
   function checkHash() {
     const h = location.hash.replace(/^#/, "");

@@ -8,16 +8,19 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="斯洛對策">
-  <title>日本斯洛對策｜6.5 號機實戰手冊</title>
+  <title>日本斯洛對策｜專業玩家巡台實戰手冊</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;900&family=Orbitron:wght@700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=slot-guide-20261226-001149">
 </head>
 <body>
+  <!-- 克制暗黑環境流光層（亮色模式與省電模式自動關閉） -->
+  <div class="ambient-bg" aria-hidden="true"></div>
+
   <!-- 全域共用 SVG 漸層定義 -->
   <svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;">
     <defs>
@@ -53,50 +56,105 @@
         <span id="brandIconHost" class="brand-ico"></span>
         <span id="brandText">斯洛對策手冊</span>
       </div>
-      <button id="themeBtn" class="icon-btn" aria-label="切換深淺色模式">☀️ 亮色</button>
+      <div class="top-actions">
+        <button id="fxBtn" class="icon-btn fx-active" aria-label="切換視覺特效" aria-pressed="true">✨ 特效</button>
+        <button id="themeBtn" class="icon-btn" aria-label="切換深淺色模式">☀️ 亮色</button>
+      </div>
     </div>
   </header>
 
   <main id="homeView" class="container">
     <section class="home-hero rainbow-frame" aria-label="主視覺看板">
-      <img class="hero-bg-img" src="./assets/hero-banner.jpg" alt="6.5 號機暗黑奢華 777 主視覺橫幅" loading="eager">
+      <img class="hero-bg-img" src="./assets/hero-banner.jpg" alt="斯洛暗黑奢華 777 主視覺橫幅" loading="eager">
       <div class="hero-scrim" aria-hidden="true"></div>
       <div class="hero-body">
         <div class="hero-kicker">
           <span class="led-dot" aria-hidden="true"></span>
-          <span>SMARTSLOT / 6.5 號機實戰手冊</span>
+          <span>PRO SLOT RADAR ・ 離線 PWA</span>
         </div>
-        <h1 class="hero-title">日本 6.5 號機・斯洛實戰對策</h1>
-        <p class="hero-sub">手機直式單手秒查天井、棄台、設定判別與流程圖。</p>
-        <div class="data-counter hero-counter">
-          <div class="dc-cell">
-            <span class="dc-label">收錄機台</span>
+        <h1 class="hero-title">日本斯洛專業巡台手冊</h1>
+        <p class="hero-sub">幣單價波動分級、天井狙い目、棄台禁令與設定判別一屏秒決。</p>
+        <div class="data-counter hero-counter cols-4">
+          <button type="button" class="dc-cell dc-btn" data-hero-filter="all">
+            <span class="dc-label">收錄總計</span>
             <span class="dc-val dc-gold" id="heroMachineCount">--</span>
-          </div>
-          <div class="dc-cell">
-            <span class="dc-label">已訂最愛</span>
-            <span class="dc-val dc-cyan" id="heroFavCount">0 台</span>
-          </div>
-          <div class="dc-cell">
-            <span class="dc-label">PWA 狀態</span>
-            <span class="dc-val dc-ok">離線 OK</span>
-          </div>
+          </button>
+          <button type="button" class="dc-cell dc-btn" data-hero-filter="high">
+            <span class="dc-label">🔥 高波動</span>
+            <span class="dc-val dc-danger" id="heroHighCount">--</span>
+          </button>
+          <button type="button" class="dc-cell dc-btn" data-hero-filter="bal">
+            <span class="dc-label">⚖️ 平衡型</span>
+            <span class="dc-val dc-cyan" id="heroBalCount">--</span>
+          </button>
+          <button type="button" class="dc-cell dc-btn" data-hero-filter="fav">
+            <span class="dc-label">★ 最愛</span>
+            <span class="dc-val dc-ok" id="heroFavCount">0 台</span>
+          </button>
         </div>
       </div>
     </section>
 
+    <!-- 46 台波動度分析總覽面板（預設收合・點擊展開 6 階細分與對比） -->
+    <section id="volPanel" class="vol-panel" aria-label="機台波動度分析總覽">
+      <button type="button" id="volPanelToggle" class="vol-panel-head" aria-expanded="false" aria-controls="volPanelBody">
+        <div class="vp-head-top">
+          <span class="vp-title-wrap">
+            <span id="volIconHost" class="vp-ico"></span>
+            <span class="vp-title">波動度分級分析（幣單價＋純增基準）</span>
+          </span>
+          <span id="volChev" class="acc-chev">▾</span>
+        </div>
+        <div id="volSplitBar" class="vol-split-bar" aria-hidden="true"></div>
+        <div id="volMiniLegend" class="vol-mini-legend"></div>
+      </button>
+      <div id="volPanelBody" class="vol-panel-body hidden">
+        <div class="vol-compare-grid">
+          <div class="vol-cmp-card cmp-high">
+            <div class="vc-head">🔥 高波動陣營（荒波・≥3.6円↑）</div>
+            <div class="vc-body">未進上位耗幣快，<b>嚴禁盲打平時段</b>；專注天井短縮、穢れ與差枚貫通狙擊。</div>
+          </div>
+          <div class="vol-cmp-card cmp-bal">
+            <div class="vc-head">⚖️ 平衡型陣營（穩健・≤3.5円）</div>
+            <div class="vc-body">區間與初當較親民，適合<b>穩定吃期待值與高設定長時間判別</b>，新手上手優先。</div>
+          </div>
+        </div>
+        <div class="vol-tier-title">點選細分等級直接篩選機台</div>
+        <div id="volTierGrid" class="vol-tier-grid"></div>
+      </div>
+    </section>
+
     <div class="search-wrap">
-      <input id="globalSearch" type="search" placeholder="搜尋機台或示唆（例：東京喰種、海門城、月山、3式機龍）" autocomplete="off">
+      <input id="globalSearch" type="search" placeholder="搜尋機台、日文名或示唆（例：出包、東京喰種、海門城、極）" autocomplete="off">
       <button id="clearGlobalSearch" class="clear-btn hidden" aria-label="清除搜尋">✕</button>
     </div>
-    <div id="homeFilters" class="filter-bar" role="group" aria-label="篩選與排序">
+
+    <div id="homeFilters" class="filter-bar" role="group" aria-label="主要篩選條件">
+      <button class="filter-chip active" data-filter="all">全部</button>
       <button class="filter-chip" data-filter="fav" id="favFilterChip">★ 最愛</button>
-      <button class="filter-chip active" data-filter="newest">最新</button>
-      <button class="filter-chip" data-filter="readme">總表</button>
-      <button class="filter-chip" data-filter="high">高波動</button>
-      <button class="filter-chip" data-filter="bal">平衡型</button>
+      <button class="filter-chip" data-filter="high">🔥 高波動</button>
+      <button class="filter-chip" data-filter="bal">⚖️ 平衡</button>
+      <button class="filter-chip" data-filter="reset">🌅 朝一</button>
     </div>
-    <div id="machineCount" class="subline"></div>
+
+    <div class="toolbar-row">
+      <div class="toolbar-left">
+        <span id="machineCount" class="subline"></span>
+        <button id="clearSubTierBtn" class="tier-clear-btn hidden" type="button"></button>
+      </div>
+      <div class="sort-wrap">
+        <label for="homeSort" class="sr-only">排序方式</label>
+        <select id="homeSort" class="sort-select" aria-label="排序方式">
+          <option value="intro">最新導入優先</option>
+          <option value="vol_desc">波動最荒優先</option>
+          <option value="vol_asc">波動最穩優先</option>
+          <option value="purity">純增最高優先</option>
+          <option value="wari">設 6 割最高</option>
+          <option value="readme">收錄順序</option>
+        </select>
+      </div>
+    </div>
+
     <div id="machineGrid" class="machine-grid"></div>
   </main>
 
@@ -112,7 +170,7 @@
       </nav>
     </div>
     <div id="cueFilterBar" class="cue-filter hidden">
-      <input id="cueSearch" type="search" placeholder="快篩這台的示唆（例：月山、海門城、裏ボタン、水着）" autocomplete="off">
+      <input id="cueSearch" type="search" placeholder="快篩這台的示唆（例：過場、印章、裏ボタン、美柑）" autocomplete="off">
       <button id="clearCueSearch" class="clear-btn hidden" aria-label="清除快篩">✕</button>
     </div>
     <section id="tabContent" class="tab-content"></section>
@@ -136,8 +194,8 @@
   <button id="scrollTopBtn" class="scroll-top-btn hidden" aria-label="回到頂部">↑ 頂部</button>
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="./data/guides.js"></script>
-  <script src="./icons.js"></script>
-  <script src="./app.js"></script>
+  <script src="./data/guides.js?v=slot-guide-20261226-001149"></script>
+  <script src="./icons.js?v=slot-guide-20261226-001149"></script>
+  <script src="./app.js?v=slot-guide-20261226-001149"></script>
 </body>
 </html>
