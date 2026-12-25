@@ -5,17 +5,8 @@
     window.SLOT_ICONS ? window.SLOT_ICONS.icon(name, cls, tone) : "";
 
   const homeView = document.getElementById("homeView");
-  const uraView = document.getElementById("uraView");
   const detailView = document.getElementById("detailView");
   const backBtn = document.getElementById("backBtn");
-  const openUraBtn = document.getElementById("openUraBtn");
-  const uraEntryIcon = document.getElementById("uraEntryIcon");
-  const uraEntrySub = document.getElementById("uraEntrySub");
-  const uraSearch = document.getElementById("uraSearch");
-  const clearUraSearch = document.getElementById("clearUraSearch");
-  const uraFilterBtns = Array.from(document.querySelectorAll(".ura-fchip"));
-  const uraCount = document.getElementById("uraCount");
-  const uraList = document.getElementById("uraList");
   const fxBtn = document.getElementById("fxBtn");
   const themeBtn = document.getElementById("themeBtn");
   const brandIconHost = document.getElementById("brandIconHost");
@@ -36,6 +27,7 @@
   const volTierGrid = document.getElementById("volTierGrid");
 
   const favFilterChip = document.getElementById("favFilterChip");
+  const uraFilterChip = document.getElementById("uraFilterChip");
   const toastEl = document.getElementById("toast");
 
   const globalSearch = document.getElementById("globalSearch");
@@ -49,6 +41,7 @@
 
   const detailHero = document.getElementById("detailHero");
   const tabBtns = Array.from(document.querySelectorAll(".tab-btn"));
+  const uraTabBtn = document.getElementById("uraTabBtn");
   const cueFilterBar = document.getElementById("cueFilterBar");
   const cueSearch = document.getElementById("cueSearch");
   const clearCueSearch = document.getElementById("clearCueSearch");
@@ -78,8 +71,6 @@
   let homeFilter = "all";
   let volSubFilter = "";
   let sortMode = "intro";
-  let uraFilter = "all";
-  let returnToUra = false;
   let lbZoom = 100;
   let toastTimer = null;
   let lastPopFavId = "";
@@ -142,30 +133,28 @@
   const prefersReducedMotion =
     window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // 頂部圖示與 5 欄均分分頁圖示
+  // 頂部圖示與 6 欄均分分頁圖示
   if (brandIconHost) brandIconHost.innerHTML = ico("crown", "ico-lg", "gold");
   if (volIconHost) volIconHost.innerHTML = ico("sliders", "ico-sm", "gold");
-  if (uraEntryIcon) uraEntryIcon.innerHTML = ico("gamepad", "ico-lg", "danger");
 
-  // 初始化 PUSH 預先暴雷大全統計橫幅
+  // 統計具備開獎前預先暴雷 PUSH 的機台數並顯示於篩選膠囊
   const uraSpoilerCnt = guides.filter((g) => g.ura && g.ura.category === "spoiler").length;
-  const uraAfterCnt = guides.filter((g) => g.ura && g.ura.category === "after").length;
-  const uraImgCnt = guides.filter((g) => g.ura && (g.ura.images || []).length > 0).length;
-  if (uraEntrySub) {
-    uraEntrySub.textContent = `🔥 預先暴雷 ${uraSpoilerCnt} 台・🔍 結束必按 ${uraAfterCnt} 台・${uraImgCnt} 台附實機圖`;
+  if (uraFilterChip) {
+    uraFilterChip.textContent = `🎮 有暴雷 ${uraSpoilerCnt}`;
   }
 
   const TAB_ICON_MAP = {
-    overview: ["bolt", "速查"],
-    flow: ["map", "流程圖"],
-    ceiling: ["target", "天井"],
-    cues: ["trophy", "示唆"],
-    specs: ["gauge", "設定"],
+    overview: ["bolt", "速查", "gold"],
+    ura: ["bell", "暴雷", "danger"],
+    flow: ["map", "流程圖", "gold"],
+    ceiling: ["target", "天井", "gold"],
+    cues: ["trophy", "示唆", "gold"],
+    specs: ["gauge", "設定", "gold"],
   };
   tabBtns.forEach((btn) => {
     const spec = TAB_ICON_MAP[btn.dataset.tab];
     if (spec) {
-      btn.innerHTML = `${ico(spec[0], "ico-sm", "gold")}<span>${spec[1]}</span>`;
+      btn.innerHTML = `${ico(spec[0], "ico-sm", spec[2])}<span>${spec[1]}</span>`;
     }
   });
 
@@ -389,15 +378,27 @@
       const c = g.card || {};
       if (volSubFilter && c.volTier !== volSubFilter) return false;
       if (homeFilter === "fav" && !isFav(g.id)) return false;
+      if (homeFilter === "ura" && g.ura?.category !== "spoiler") return false;
       if (homeFilter === "high" && c.volatility !== "高波動") return false;
       if (homeFilter === "bal" && c.volatility !== "平衡") return false;
       if (homeFilter === "reset" && !c.hasResetShorten) return false;
       if (!ql) return true;
+      const u = g.ura;
+      const uraBlob = u
+        ? [
+            u.badge || "",
+            u.summary || "",
+            ...(u.items || []).map((it) => `${it.when || ""} ${it.action || ""} ${it.result || ""}`),
+          ]
+            .join(" ")
+            .toLowerCase()
+        : "";
       return (
         g.title.toLowerCase().includes(ql) ||
         g.jpTitle.toLowerCase().includes(ql) ||
         (g.meta?.alias || "").toLowerCase().includes(ql) ||
-        (g.searchText || "").toLowerCase().includes(ql)
+        (g.searchText || "").toLowerCase().includes(ql) ||
+        uraBlob.includes(ql)
       );
     });
 
@@ -443,6 +444,8 @@
         ? `找到 ${matched.length} 台符合「${q}」`
         : homeFilter === "fav"
         ? `最愛置頂：${matched.length} 台`
+        : homeFilter === "ura"
+        ? `PUSH 預先暴雷機台：${matched.length} 台`
         : homeFilter === "high"
         ? `高波動陣營：${matched.length} 台`
         : homeFilter === "bal"
@@ -500,6 +503,14 @@
 
         const campCls = c.volatility === "高波動" ? "ms-danger" : "ms-cyan";
         const resetDot = c.hasResetShorten ? "・朝一優" : "";
+        const u = g.ura;
+        const uraBarHtml =
+          u && (u.items || []).length
+            ? `<button type="button" class="mc-ura ${u.category === "spoiler" ? "is-hot" : "is-after"}" data-open-ura="${esc(g.id)}" aria-label="查看${esc(g.title)}的 PUSH 暴雷與裏按鈕">
+                <span class="mc-ura-body"><span class="mc-tag">${u.category === "spoiler" ? "🔥 PUSH暴雷" : "🔍 結束PUSH"}</span>${esc(u.summary || u.badge || "")}</span>
+                <span class="mc-ura-go">看圖 →</span>
+              </button>`
+            : "";
 
         return `
           <article class="machine-card tier-${tier}${fav ? " is-fav" : ""}" data-id="${esc(g.id)}">
@@ -531,6 +542,7 @@
             <div class="mc-actions-grid">
               <div class="mc-ceil"><span class="mc-tag">🎯 天井</span>${esc(c.ceiling || "詳見內頁攻略")}</div>
               <div class="mc-nerai"><span class="mc-tag">⚡ 狙い目</span>${esc(c.nerai || "詳見天井分頁")}</div>
+              ${uraBarHtml}
             </div>
             ${snipHtml}
           </article>
@@ -548,9 +560,15 @@
       });
     });
 
+    machineGrid.querySelectorAll(".mc-ura").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openGuide(btn.dataset.openUra, "", "ura");
+      });
+    });
+
     machineGrid.querySelectorAll(".machine-card").forEach((el) => {
       el.addEventListener("click", () => {
-        returnToUra = false;
         openGuide(el.dataset.id, q);
       });
     });
@@ -856,112 +874,48 @@
     return `<div class="ura-rules">${rules}</div>${imgsHtml}`;
   }
 
+  function renderUraQuickPeek(g) {
+    const ura = g.ura;
+    if (!ura || !(ura.items || []).length) return "";
+    const isHot = ura.category === "spoiler";
+    const badgeCls = isHot ? "ura-b-hot" : "ura-b-after";
+    const first = ura.items[0];
+    const itemCnt = ura.items.length;
+    const imgCnt = (ura.images || []).length;
+    const ctaMeta = imgCnt > 0 ? `${itemCnt} 招・${imgCnt} 張圖` : `${itemCnt} 招`;
+    return `
+      <button type="button" class="ura-quick-peek${isHot ? "" : " is-after"}" data-goto-tab="ura" aria-label="前往本台 PUSH 暴雷與裏按鈕完整分頁">
+        <div class="uqp-head">
+          <span class="uqp-title">${ico("bell", "ico-sm", isHot ? "danger" : "info")}<span>${isHot ? "本台 PUSH 預先暴雷" : "本台結束必按 PUSH"}</span></span>
+          <span class="badge ${badgeCls}">${esc(ura.badge || (isHot ? "🔥 預先暴雷" : "🔍 結束必按"))}</span>
+        </div>
+        ${ura.summary ? `<div class="uqp-sum">${formatInline(ura.summary, "")}</div>` : ""}
+        ${first ? `<div class="uqp-first"><span class="uqp-when">⏱️ ${esc(first.when || "")}</span><span class="uqp-act">🎮 ${esc(first.action || "按 PUSH")}</span></div>` : ""}
+        <div class="uqp-cta">看完整暴雷步驟與實機圖（${ctaMeta}）→</div>
+      </button>
+    `;
+  }
+
   function renderUraSpotlight(g) {
     const ura = g.ura;
     if (!ura || !(ura.items || []).length) return "";
     const isHot = ura.category === "spoiler";
     const badgeCls = isHot ? "ura-b-hot" : "ura-b-after";
+    const afterNote = isHot
+      ? ""
+      : `<div class="us-note">ℹ️ 本機台目前無已知開獎前預先暴雷按鍵，以下為結束／失敗畫面必按操作：</div>`;
     return `
-      <section id="uraSpotlight" class="ura-spotlight" aria-label="本台 PUSH 預先暴雷與裏按鈕">
+      <section id="uraSpotlight" class="ura-spotlight${isHot ? "" : " is-after"}" aria-label="本台 PUSH 預先暴雷與裏按鈕">
         <div class="us-head">
-          <span class="us-title">${ico("bell", "ico-sm", isHot ? "danger" : "info")}<span>本台 PUSH 預先暴雷・裏按鈕</span></span>
+          <span class="us-title">${ico("bell", "ico-sm", isHot ? "danger" : "info")}<span>${isHot ? "本台 PUSH 預先暴雷・裏按鈕" : "本台結束必按 PUSH・裏按鈕"}</span></span>
           <span class="badge ${badgeCls}">${esc(ura.badge || (isHot ? "🔥 預先暴雷" : "🔍 結束必按"))}</span>
         </div>
+        ${afterNote}
         ${ura.summary ? `<div class="us-summary">${formatInline(ura.summary, "")}</div>` : ""}
         ${renderUraRulesHtml(ura, "")}
       </section>
+      <button type="button" class="ura-to-cues-btn" data-goto-tab="cues">查看本台完整示唆演出（過場／終了畫面）→</button>
     `;
-  }
-
-  function renderUraHub() {
-    if (!uraList) return;
-    const q = uraSearch ? uraSearch.value.trim() : "";
-    if (clearUraSearch) clearUraSearch.classList.toggle("hidden", !q);
-    const ql = q.toLowerCase();
-
-    const matched = guides.filter((g) => {
-      const u = g.ura;
-      if (!u || !(u.items || []).length) return false;
-      if (uraFilter === "spoiler" && u.category !== "spoiler") return false;
-      if (uraFilter === "after" && u.category !== "after") return false;
-      if (uraFilter === "img" && !(u.images || []).length) return false;
-      if (!ql) return true;
-      const blob = [
-        g.title,
-        g.jpTitle,
-        g.meta?.alias || "",
-        u.badge || "",
-        u.summary || "",
-        ...(u.items || []).map((it) => `${it.when} ${it.action} ${it.result}`),
-        ...(u.images || []).map((im) => im.caption || ""),
-      ]
-        .join(" ")
-        .toLowerCase();
-      return blob.includes(ql);
-    });
-
-    // 開獎前暴雷優先、其次依最新導入順序排序
-    matched.sort((a, b) => {
-      const ha = a.ura?.category === "spoiler" ? 1 : 0;
-      const hb = b.ura?.category === "spoiler" ? 1 : 0;
-      if (ha !== hb) return hb - ha;
-      return ((b.meta?.introSort || 0) - (a.meta?.introSort || 0)) || ((b.order || 0) - (a.order || 0));
-    });
-
-    if (uraCount) {
-      uraCount.textContent = q
-        ? `找到 ${matched.length} 台符合「${q}」的暴雷秘技`
-        : `顯示 ${matched.length} / 共 ${guides.length} 台（點擊圖片可放大對照）`;
-    }
-
-    if (!matched.length) {
-      uraList.innerHTML = `<div class="sec-block">找不到符合「${esc(q)}」的裏按鈕或 PUSH 暴雷資料，請換個關鍵字再試。</div>`;
-      updateReadProgress();
-      return;
-    }
-
-    uraList.innerHTML = matched
-      .map((g) => {
-        const u = g.ura;
-        const isHot = u.category === "spoiler";
-        const badgeCls = isHot ? "ura-b-hot" : "ura-b-after";
-        return `
-          <article class="ura-card${isHot ? "" : " is-after"}">
-            <div class="uc-head">
-              <div class="uc-title">${formatInline(g.title, q)}</div>
-              <span class="badge ${badgeCls}">${esc(u.badge)}</span>
-            </div>
-            ${u.summary ? `<div class="us-summary">${formatInline(u.summary, q)}</div>` : ""}
-            ${renderUraRulesHtml(u, q)}
-            <button type="button" class="uc-open-btn" data-open-guide="${esc(g.id)}">查看完整攻略・流程圖・設定 →</button>
-          </article>
-        `;
-      })
-      .join("");
-
-    uraList.querySelectorAll(".ura-img").forEach((img) => {
-      img.addEventListener("click", () => openLightbox(img.src, img.dataset.title));
-    });
-    uraList.querySelectorAll("[data-open-guide]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        returnToUra = true;
-        openGuide(btn.dataset.openGuide);
-      });
-    });
-    updateReadProgress();
-  }
-
-  function openUraHub() {
-    activeGuide = null;
-    returnToUra = false;
-    homeView.classList.add("hidden");
-    detailView.classList.add("hidden");
-    if (uraView) uraView.classList.remove("hidden");
-    backBtn.classList.remove("hidden");
-    if (brandText) brandText.textContent = "PUSH 預先暴雷大全";
-    renderUraHub();
-    window.scrollTo({ top: 0, behavior: "instant" });
-    updateReadProgress();
   }
 
   function renderTab() {
@@ -975,8 +929,8 @@
 
     let html = "";
     if (activeTab === "overview") {
+      html += renderUraQuickPeek(g);
       html += renderProTrio(c);
-      html += renderUraSpotlight(g);
       html += renderSectionCard({
         title: "速查與玩法總覽",
         iconName: "bolt",
@@ -1002,6 +956,8 @@
           collapsibleWhole: true,
         });
       }
+    } else if (activeTab === "ura") {
+      html = renderUraSpotlight(g) || `<div class="sec-block">此機台目前尚無已整理之 PUSH 裏按鈕資料。</div>`;
     } else if (activeTab === "flow") {
       const imgs = g.images || {};
       const order = [
@@ -1062,26 +1018,51 @@
     tabContent.querySelectorAll(".flow-img, .cue-img, .ura-img").forEach((img) => {
       img.addEventListener("click", () => openLightbox(img.src, img.dataset.title));
     });
+    tabContent.querySelectorAll("[data-goto-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeTab = btn.dataset.gotoTab;
+        renderTab();
+        window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" });
+        updateReadProgress();
+      });
+    });
     updateReadProgress();
   }
 
-  function openGuide(id, initialSearch = "") {
+  function openGuide(id, initialSearch = "", initialTab = "") {
     const found = guides.find((x) => x.id === id);
     if (!found) return;
     activeGuide = found;
-    activeTab = "overview";
     cueSearch.value = "";
 
-    if (initialSearch && found.sections?.cues) {
-      const cuesPlain = JSON.stringify(found.sections.cues).toLowerCase();
-      if (cuesPlain.includes(initialSearch.toLowerCase())) {
+    const validTabs = ["overview", "ura", "flow", "ceiling", "cues", "specs"];
+    if (initialTab && validTabs.includes(initialTab)) {
+      activeTab = initialTab;
+    } else if (initialSearch) {
+      const ql = initialSearch.toLowerCase();
+      const cuesPlain = found.sections?.cues ? JSON.stringify(found.sections.cues).toLowerCase() : "";
+      const uraPlain = found.ura ? JSON.stringify(found.ura).toLowerCase() : "";
+      if (cuesPlain.includes(ql)) {
         activeTab = "cues";
         cueSearch.value = initialSearch;
+      } else if (uraPlain.includes(ql)) {
+        activeTab = "ura";
+      } else {
+        activeTab = "overview";
       }
+    } else {
+      activeTab = "overview";
+    }
+
+    // 依本台暴雷類型動態切換「暴雷 / 裏鍵」分頁外觀
+    if (uraTabBtn) {
+      const isHot = found.ura?.category === "spoiler";
+      uraTabBtn.classList.toggle("tab-ura-hot", isHot);
+      uraTabBtn.classList.toggle("tab-ura-after", !isHot);
+      uraTabBtn.innerHTML = `${ico("bell", "ico-sm", isHot ? "danger" : "info")}<span>${isHot ? "暴雷" : "裏鍵"}</span>`;
     }
 
     homeView.classList.add("hidden");
-    if (uraView) uraView.classList.add("hidden");
     detailView.classList.remove("hidden");
     backBtn.classList.remove("hidden");
     if (brandText) brandText.textContent = found.title;
@@ -1100,7 +1081,7 @@
 
     const uraJumpHtml =
       found.ura && (found.ura.items || []).length
-        ? `<button type="button" id="uraJumpBtn" class="ura-jump-btn">${found.ura.category === "spoiler" ? "🔥" : "🔍"} PUSH 暴雷 ↓</button>`
+        ? `<button type="button" id="uraJumpBtn" class="ura-jump-btn">${found.ura.category === "spoiler" ? "🔥 PUSH 暴雷 →" : "🔍 結束 PUSH →"}</button>`
         : "";
 
     const radarHtml = `
@@ -1143,12 +1124,10 @@
     const uraJumpBtn = document.getElementById("uraJumpBtn");
     if (uraJumpBtn) {
       uraJumpBtn.addEventListener("click", () => {
-        if (activeTab !== "overview") {
-          activeTab = "overview";
-          renderTab();
-        }
-        const el = document.getElementById("uraSpotlight");
-        if (el) el.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "start" });
+        activeTab = "ura";
+        renderTab();
+        window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" });
+        updateReadProgress();
       });
     }
     const detailFavBtn = document.getElementById("detailFavBtn");
@@ -1165,19 +1144,9 @@
     updateReadProgress();
   }
 
-  function goBack() {
-    if (activeGuide && returnToUra) {
-      openUraHub();
-      return;
-    }
-    goHome();
-  }
-
   function goHome() {
     activeGuide = null;
-    returnToUra = false;
     detailView.classList.add("hidden");
-    if (uraView) uraView.classList.add("hidden");
     homeView.classList.remove("hidden");
     backBtn.classList.add("hidden");
     if (brandText) brandText.textContent = "斯洛對策手冊";
@@ -1207,22 +1176,7 @@
   }
 
   // 事件綁定
-  backBtn.addEventListener("click", goBack);
-  if (openUraBtn) openUraBtn.addEventListener("click", openUraHub);
-  if (uraSearch) uraSearch.addEventListener("input", renderUraHub);
-  if (clearUraSearch) {
-    clearUraSearch.addEventListener("click", () => {
-      uraSearch.value = "";
-      renderUraHub();
-    });
-  }
-  uraFilterBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      uraFilter = btn.dataset.ufilter;
-      uraFilterBtns.forEach((b) => b.classList.toggle("active", b === btn));
-      renderUraHub();
-    });
-  });
+  backBtn.addEventListener("click", goHome);
   globalSearch.addEventListener("input", renderHome);
   clearGlobalSearch.addEventListener("click", () => {
     globalSearch.value = "";
@@ -1323,11 +1277,7 @@
     const id = params.get("id");
     const tab = params.get("tab");
     if (id) {
-      openGuide(id);
-      if (tab && ["overview", "flow", "ceiling", "cues", "specs"].includes(tab)) {
-        activeTab = tab;
-        renderTab();
-      }
+      openGuide(id, "", tab && ["overview", "ura", "flow", "ceiling", "cues", "specs"].includes(tab) ? tab : "");
       return;
     }
     renderHome();

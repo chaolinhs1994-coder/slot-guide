@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;900&family=Orbitron:wght@700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=slot-guide-20261226-003553">
+  <link rel="stylesheet" href="./styles.css?v=slot-guide-20261226-004536">
 </head>
 <body>
   <!-- 克制暗黑環境流光層（亮色模式與省電模式自動關閉） -->
@@ -124,26 +124,15 @@
       </div>
     </section>
 
-    <!-- 顯眼入口：全 46 台 PUSH 預先暴雷・裏按鈕大全 -->
-    <button type="button" id="openUraBtn" class="ura-entry-btn" aria-label="開啟全 46 台 PUSH 預先暴雷大全">
-      <div class="ue-left">
-        <span id="uraEntryIcon" class="ue-ico"></span>
-        <div class="ue-txt">
-          <div class="ue-title">PUSH 預先暴雷・裏按鈕大全</div>
-          <div id="uraEntrySub" class="ue-sub">載入中…（含操作時機＋實機截圖）</div>
-        </div>
-      </div>
-      <span class="ue-go">立即看 →</span>
-    </button>
-
     <div class="search-wrap">
-      <input id="globalSearch" type="search" placeholder="搜尋機台、日文名或示唆（例：出包、東京喰種、海門城、極）" autocomplete="off">
+      <input id="globalSearch" type="search" placeholder="搜尋機台、日文名或示唆（例：出包、東京喰種、海門城、抓7、裏按鈕）" autocomplete="off">
       <button id="clearGlobalSearch" class="clear-btn hidden" aria-label="清除搜尋">✕</button>
     </div>
 
     <div id="homeFilters" class="filter-bar" role="group" aria-label="主要篩選條件">
       <button class="filter-chip active" data-filter="all">全部</button>
       <button class="filter-chip" data-filter="fav" id="favFilterChip">★ 最愛</button>
+      <button class="filter-chip chip-ura" data-filter="ura" id="uraFilterChip">🎮 有暴雷</button>
       <button class="filter-chip" data-filter="high">🔥 高波動</button>
       <button class="filter-chip" data-filter="bal">⚖️ 平衡</button>
       <button class="filter-chip" data-filter="reset">🌅 朝一</button>
@@ -170,48 +159,12 @@
     <div id="machineGrid" class="machine-grid"></div>
   </main>
 
-  <!-- 專屬視圖：全 46 台 PUSH 預先暴雷・裏按鈕大全 -->
-  <main id="uraView" class="container hidden">
-    <section class="ura-hero rainbow-frame" aria-label="PUSH 預先暴雷大全說明">
-      <div class="ura-hero-kicker">
-        <span class="led-dot" aria-hidden="true"></span>
-        <span>裏ボタン / SECRET PUSH RADAR</span>
-      </div>
-      <h1 class="ura-hero-title">全 46 台 PUSH 預先暴雷大全</h1>
-      <p class="ura-hero-sub">打到一半在對的時機按下 PUSH，提早知道抓 7、CZ、ST 到底會不會中！</p>
-      <div class="ura-legend-grid">
-        <div class="ul-card ul-hot">
-          <div class="ul-head">🔥 開獎前預先暴雷</div>
-          <div class="ul-desc">拉桿／鎖定／切入／判定前按下去，先聽語音或看燈號知勝負。</div>
-        </div>
-        <div class="ul-card ul-after">
-          <div class="ul-head">🔍 結束必按 PUSH</div>
-          <div class="ul-desc">失敗或結束畫面按下去，看卡片、聽模式語音與抓高設定。</div>
-        </div>
-      </div>
-    </section>
-
-    <div class="search-wrap">
-      <input id="uraSearch" type="search" placeholder="搜尋機台或時機（例：甲鐵城、抓7、狙え、震動、設定6）" autocomplete="off">
-      <button id="clearUraSearch" class="clear-btn hidden" aria-label="清除暴雷搜尋">✕</button>
-    </div>
-
-    <div id="uraFilters" class="ura-filter-bar" role="group" aria-label="暴雷類型篩選">
-      <button class="ura-fchip active" data-ufilter="all">全部</button>
-      <button class="ura-fchip" data-ufilter="spoiler">🔥 預先暴雷</button>
-      <button class="ura-fchip" data-ufilter="after">🔍 結束必按</button>
-      <button class="ura-fchip" data-ufilter="img">🖼️ 附實機圖</button>
-    </div>
-
-    <div id="uraCount" class="subline"></div>
-    <div id="uraList" class="ura-list"></div>
-  </main>
-
   <main id="detailView" class="container hidden">
     <div id="detailHero" class="detail-hero rainbow-frame"></div>
     <div class="sticky-nav-shell">
       <nav class="tab-bar" role="tablist" aria-label="攻略主要分頁">
         <button class="tab-btn active" data-tab="overview">速查</button>
+        <button class="tab-btn" data-tab="ura" id="uraTabBtn">暴雷</button>
         <button class="tab-btn" data-tab="flow">流程圖</button>
         <button class="tab-btn" data-tab="ceiling">天井</button>
         <button class="tab-btn" data-tab="cues">示唆</button>
@@ -243,8 +196,8 @@
   <button id="scrollTopBtn" class="scroll-top-btn hidden" aria-label="回到頂部">↑ 頂部</button>
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="./data/guides.js?v=slot-guide-20261226-003553"></script>
-  <script src="./icons.js?v=slot-guide-20261226-003553"></script>
-  <script src="./app.js?v=slot-guide-20261226-003553"></script>
+  <script src="./data/guides.js?v=slot-guide-20261226-004536"></script>
+  <script src="./icons.js?v=slot-guide-20261226-004536"></script>
+  <script src="./app.js?v=slot-guide-20261226-004536"></script>
 </body>
 </html>

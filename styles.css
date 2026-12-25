@@ -706,8 +706,8 @@ body.light .vt-balanced .vt-name { color: #0369A1; }
 
 .filter-bar {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 5px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
   margin-bottom: 8px;
 }
 
@@ -716,8 +716,8 @@ body.light .vt-balanced .vt-name { color: #0369A1; }
   color: var(--muted);
   border: 1px solid var(--border);
   border-radius: 999px;
-  padding: 6px 2px;
-  font-size: 10.8px;
+  padding: 6.5px 4px;
+  font-size: 11.8px;
   font-weight: 700;
   text-align: center;
   cursor: pointer;
@@ -731,6 +731,12 @@ body.light .vt-balanced .vt-name { color: #0369A1; }
   background: var(--gold-bg);
   color: var(--gold);
   border-color: var(--gold);
+}
+
+.filter-chip.chip-ura.active {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border-color: var(--danger);
 }
 
 /* 統計＋專業排序工具列 */
@@ -1070,6 +1076,65 @@ body.fx-off .vol-seg.on { box-shadow: none; }
 .mc-ceil { border-left: 3px solid var(--danger); }
 .mc-nerai { border-left: 3px solid var(--gold); }
 
+/* 卡片內嵌 PUSH 預先暴雷／結束必按捷徑條 */
+.mc-ura {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 59, 92, 0.32);
+  border-left: 3px solid var(--danger);
+  background: linear-gradient(90deg, rgba(255, 59, 92, 0.14) 0%, var(--surface2) 72%);
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.14s ease;
+}
+
+.mc-ura:active { transform: scale(0.985); }
+
+.mc-ura.is-after {
+  border-color: rgba(56, 189, 248, 0.28);
+  border-left-color: var(--info);
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.12) 0%, var(--surface2) 72%);
+}
+
+body.light .mc-ura.is-hot {
+  background: linear-gradient(90deg, #FDECEF 0%, #FFF8F9 75%);
+}
+
+body.light .mc-ura.is-after {
+  background: linear-gradient(90deg, #E8F4FD 0%, #F4F9FE 75%);
+}
+
+.mc-ura-body {
+  font-size: 11.8px;
+  line-height: 1.44;
+  min-width: 0;
+  flex: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.mc-ura.is-hot .mc-tag { color: var(--danger); }
+.mc-ura.is-after .mc-tag { color: var(--info); }
+
+.mc-ura-go {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--gold);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.mc-ura.is-after .mc-ura-go { color: var(--info); }
+
 .mc-tag {
   font-weight: 800;
   margin-right: 4px;
@@ -1251,22 +1316,23 @@ body.light .sticky-nav-shell {
 
 .tab-bar {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 5px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
 }
 
 .tab-btn {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 2.5px;
   background: var(--surface);
   color: var(--muted);
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 6px 2px;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   cursor: pointer;
   line-height: 1.2;
@@ -1281,6 +1347,34 @@ body.light .sticky-nav-shell {
   background: var(--gold-bg);
   color: var(--gold);
   border-color: var(--gold);
+}
+
+.tab-btn.tab-ura-hot {
+  border-color: rgba(255, 59, 92, 0.36);
+}
+
+.tab-btn.tab-ura-hot::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--danger);
+  box-shadow: 0 0 6px var(--danger);
+}
+
+.tab-btn.tab-ura-hot.active {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.tab-btn.tab-ura-after.active {
+  background: var(--info-bg);
+  color: var(--info);
+  border-color: var(--info);
 }
 
 /* 內容主區塊（扁平乾淨、無多層套框） */
@@ -1845,112 +1939,9 @@ body.light .toast { background: var(--surface); }
 }
 
 /* ===========================
-   顯眼入口：PUSH 預先暴雷・裏按鈕大全
+   機台內建 PUSH 預先暴雷・裏按鈕元件
    =========================== */
-.ura-entry-btn {
-  position: relative;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 11px 12px;
-  margin-bottom: 10px;
-  border-radius: 13px;
-  border: 1px solid rgba(255, 59, 92, 0.5);
-  background:
-    linear-gradient(110deg, rgba(255, 59, 92, 0.18) 0%, rgba(245, 197, 66, 0.14) 55%, rgba(19, 23, 34, 0.96) 100%);
-  color: var(--text);
-  cursor: pointer;
-  text-align: left;
-  font-family: inherit;
-  overflow: hidden;
-  box-shadow: 0 6px 18px rgba(255, 59, 92, 0.16), 0 0 0 1px rgba(245, 197, 66, 0.12);
-  transition: transform 0.12s ease, border-color 0.15s ease;
-}
-
-body.light .ura-entry-btn {
-  background: linear-gradient(110deg, #FDECEF 0%, #FFF5D8 65%, #FFFFFF 100%);
-  border-color: rgba(201, 26, 59, 0.45);
-  box-shadow: 0 4px 12px rgba(201, 26, 59, 0.12);
-}
-
-.ura-entry-btn::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 30%;
-  height: 100%;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 215, 120, 0.18) 50%, rgba(255, 255, 255, 0) 100%);
-  pointer-events: none;
-  animation: sheenSweep 6.2s ease-in-out infinite;
-}
-
-body.fx-off .ura-entry-btn::after,
-body.light .ura-entry-btn::after { display: none; }
-
-.ura-entry-btn:active { transform: scale(0.985); }
-
-.ue-left {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-width: 0;
-  flex: 1;
-}
-
-.ue-ico {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: rgba(10, 12, 18, 0.6);
-  border: 1px solid rgba(245, 197, 66, 0.42);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-body.light .ue-ico { background: #FFFFFF; }
-
-.ue-txt { min-width: 0; flex: 1; }
-
-.ue-title {
-  font-size: 14.2px;
-  font-weight: 900;
-  color: var(--gold);
-  line-height: 1.3;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-body.light .ue-title { color: var(--danger); }
-
-.ue-sub {
-  font-size: 11px;
-  color: var(--text);
-  opacity: 0.88;
-  line-height: 1.35;
-  margin-top: 2px;
-  font-variant-numeric: tabular-nums;
-}
-
-.ue-go {
-  font-size: 11.5px;
-  font-weight: 800;
-  color: #0A0C12;
-  background: var(--gold-grad);
-  border-radius: 999px;
-  padding: 5px 10px;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-body.light .ue-go { color: #FFFFFF; }
-
-/* 詳情頁 Hero 內一鍵跳至暴雷卡捷徑 */
+/* 詳情頁 Hero 內一鍵切至「暴雷 / 裏鍵」分頁捷徑 */
 .ura-jump-btn {
   display: inline-flex;
   align-items: center;
@@ -1969,21 +1960,129 @@ body.light .ue-go { color: #FFFFFF; }
 
 .ura-jump-btn:active { transform: scale(0.95); }
 
-/* 詳情頁頂端：本台 PUSH 預先暴雷專屬發光卡 */
+/* 速查分頁最頂端：精簡版暴雷速覽卡（點擊直達暴雷分頁） */
+.ura-quick-peek {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 11px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 59, 92, 0.48);
+  background: linear-gradient(125deg, rgba(255, 59, 92, 0.16) 0%, var(--surface) 58%, rgba(245, 197, 66, 0.08) 100%);
+  color: var(--text);
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 5px 16px rgba(255, 59, 92, 0.12);
+  transition: transform 0.12s ease, border-color 0.14s ease;
+}
+
+.ura-quick-peek:active { transform: scale(0.988); }
+
+.ura-quick-peek.is-after {
+  border-color: rgba(56, 189, 248, 0.42);
+  background: linear-gradient(125deg, rgba(56, 189, 248, 0.14) 0%, var(--surface) 60%);
+  box-shadow: 0 4px 12px rgba(56, 189, 248, 0.1);
+}
+
+body.light .ura-quick-peek {
+  background: linear-gradient(125deg, #FDECEF 0%, #FFFFFF 60%, #FFF8E6 100%);
+  border-color: rgba(201, 26, 59, 0.35);
+}
+
+body.light .ura-quick-peek.is-after {
+  background: linear-gradient(125deg, #E8F4FD 0%, #FFFFFF 62%);
+  border-color: rgba(3, 105, 161, 0.35);
+}
+
+.uqp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.uqp-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13.5px;
+  font-weight: 900;
+  color: var(--danger);
+}
+
+.ura-quick-peek.is-after .uqp-title { color: var(--info); }
+
+.uqp-sum {
+  font-size: 12.2px;
+  line-height: 1.48;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.uqp-first {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(10, 12, 18, 0.42);
+  border-left: 2.5px solid var(--gold);
+}
+
+body.light .uqp-first { background: #FFFFFF; }
+
+.uqp-when {
+  font-size: 11.2px;
+  font-weight: 700;
+  color: var(--info);
+  line-height: 1.38;
+}
+
+.uqp-act {
+  font-size: 11.2px;
+  font-weight: 800;
+  color: var(--gold);
+  line-height: 1.38;
+}
+
+.uqp-cta {
+  font-size: 11.8px;
+  font-weight: 800;
+  color: var(--gold);
+  text-align: right;
+}
+
+.ura-quick-peek.is-after .uqp-cta { color: var(--info); }
+
+/* 本台專屬「暴雷 / 裏鍵」分頁主卡 */
 .ura-spotlight {
   background:
     linear-gradient(165deg, rgba(255, 59, 92, 0.1) 0%, var(--surface) 44%, rgba(245, 197, 66, 0.06) 100%);
   border: 1px solid rgba(255, 59, 92, 0.45);
   border-radius: 14px;
   padding: 12px;
-  margin-bottom: 11px;
+  margin-bottom: 10px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
   scroll-margin-top: 122px;
+}
+
+.ura-spotlight.is-after {
+  background: linear-gradient(165deg, rgba(56, 189, 248, 0.1) 0%, var(--surface) 48%);
+  border-color: rgba(56, 189, 248, 0.42);
 }
 
 body.light .ura-spotlight {
   background: linear-gradient(165deg, #FDECEF 0%, #FFFFFF 50%, #FFF8E6 100%);
   border-color: rgba(201, 26, 59, 0.35);
+}
+
+body.light .ura-spotlight.is-after {
+  background: linear-gradient(165deg, #E8F4FD 0%, #FFFFFF 52%);
+  border-color: rgba(3, 105, 161, 0.32);
 }
 
 .us-head {
@@ -2002,6 +2101,19 @@ body.light .ura-spotlight {
   font-size: 15px;
   font-weight: 900;
   color: var(--danger);
+}
+
+.ura-spotlight.is-after .us-title { color: var(--info); }
+
+.us-note {
+  font-size: 11.8px;
+  line-height: 1.5;
+  color: var(--info);
+  background: var(--info-bg);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: 8px;
+  padding: 6px 9px;
+  margin-bottom: 8px;
 }
 
 .us-summary {
@@ -2102,159 +2214,21 @@ body.light .ur-action { color: #FFFFFF; }
   overflow-wrap: anywhere;
 }
 
-/* 專屬視圖：全 46 台 PUSH 暴雷大全 */
-.ura-hero {
-  border-radius: 14px;
-  padding: 13px;
-  margin-bottom: 10px;
-  background:
-    linear-gradient(135deg, rgba(255, 59, 92, 0.14) 0%, var(--surface) 58%, rgba(245, 197, 66, 0.08) 100%);
-  box-shadow: var(--shadow);
-}
-
-.ura-hero-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--font-tech);
-  font-size: 10.5px;
-  font-weight: 700;
-  color: var(--gold);
-  background: rgba(10, 12, 18, 0.65);
-  border: 1px solid rgba(245, 197, 66, 0.35);
-  border-radius: 999px;
-  padding: 2px 9px;
-  margin-bottom: 6px;
-}
-
-body.light .ura-hero-kicker { background: var(--gold-bg); }
-
-.ura-hero-title {
-  margin: 0 0 4px;
-  font-size: 19px;
-  font-weight: 900;
-  color: var(--gold);
-  line-height: 1.3;
-}
-
-.ura-hero-sub {
-  margin: 0 0 10px;
-  font-size: 12.2px;
-  line-height: 1.5;
-  color: var(--muted);
-}
-
-.ura-legend-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
-}
-
-.ul-card {
-  background: rgba(10, 12, 18, 0.5);
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  padding: 7px 9px;
-  min-width: 0;
-}
-
-body.light .ul-card { background: #FFFFFF; }
-.ul-hot { border-top: 2.5px solid var(--danger); }
-.ul-after { border-top: 2.5px solid var(--info); }
-
-.ul-head {
-  font-size: 11.4px;
-  font-weight: 800;
-  margin-bottom: 2px;
-}
-.ul-hot .ul-head { color: var(--danger); }
-.ul-after .ul-head { color: var(--info); }
-
-.ul-desc {
-  font-size: 10.8px;
-  line-height: 1.45;
-  color: var(--muted);
-}
-
-.ura-filter-bar {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 5px;
-  margin-bottom: 8px;
-}
-
-.ura-fchip {
-  background: var(--surface);
-  color: var(--muted);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 6px 2px;
-  font-size: 11px;
-  font-weight: 700;
-  text-align: center;
-  cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.ura-fchip.active {
-  background: var(--danger-bg);
-  color: var(--danger);
-  border-color: var(--danger);
-}
-
-.ura-list {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-}
-
-.ura-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-top: 2.5px solid var(--danger);
-  border-radius: 13px;
-  padding: 12px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
-}
-
-.ura-card.is-after { border-top-color: var(--info); }
-body.light .ura-card { box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05); }
-
-.uc-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 8px;
-  margin-bottom: 5px;
-}
-
-.uc-title {
-  font-size: 15.5px;
-  font-weight: 800;
-  line-height: 1.35;
-  flex: 1;
-  min-width: 0;
-}
-
-.uc-open-btn {
-  margin-top: 9px;
+.ura-to-cues-btn {
   width: 100%;
-  background: var(--surface2);
+  background: var(--surface);
   color: var(--gold);
   border: 1px solid var(--border-gold);
-  border-radius: 9px;
-  padding: 7px 10px;
-  font-size: 12.5px;
+  border-radius: 10px;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  font-size: 12.8px;
   font-weight: 800;
   font-family: inherit;
   cursor: pointer;
 }
 
-.uc-open-btn:active { transform: scale(0.985); }
+.ura-to-cues-btn:active { transform: scale(0.985); }
 
 .badge.ura-b-hot {
   background: var(--danger-bg);
@@ -2273,7 +2247,6 @@ body.light .ura-card { box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05); }
   .read-progress-fill,
   .home-hero::after,
   .detail-hero::after,
-  .ura-entry-btn::after,
   .led-dot,
   .machine-card,
   .machine-card.tier-extreme::before,

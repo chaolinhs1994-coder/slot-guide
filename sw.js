@@ -1,16 +1,16 @@
-const CACHE_NAME = "slot-guide-20261226-003553";
+const CACHE_NAME = "slot-guide-20261226-004536";
 const CORE_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=slot-guide-20261226-003553",
-  "./icons.js?v=slot-guide-20261226-003553",
-  "./app.js?v=slot-guide-20261226-003553",
+  "./styles.css?v=slot-guide-20261226-004536",
+  "./icons.js?v=slot-guide-20261226-004536",
+  "./app.js?v=slot-guide-20261226-004536",
   "./manifest.json",
   "./icon.svg",
   "./icon-180.png",
   "./icon-192.png",
   "./icon-512.png",
-  "./data/guides.js?v=slot-guide-20261226-003553"
+  "./data/guides.js?v=slot-guide-20261226-004536"
 ];
 const IMAGE_ASSETS = [
   "./assets/accent-blaze.svg",
