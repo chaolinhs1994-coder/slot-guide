@@ -5,8 +5,17 @@
     window.SLOT_ICONS ? window.SLOT_ICONS.icon(name, cls, tone) : "";
 
   const homeView = document.getElementById("homeView");
+  const uraView = document.getElementById("uraView");
   const detailView = document.getElementById("detailView");
   const backBtn = document.getElementById("backBtn");
+  const openUraBtn = document.getElementById("openUraBtn");
+  const uraEntryIcon = document.getElementById("uraEntryIcon");
+  const uraEntrySub = document.getElementById("uraEntrySub");
+  const uraSearch = document.getElementById("uraSearch");
+  const clearUraSearch = document.getElementById("clearUraSearch");
+  const uraFilterBtns = Array.from(document.querySelectorAll(".ura-fchip"));
+  const uraCount = document.getElementById("uraCount");
+  const uraList = document.getElementById("uraList");
   const fxBtn = document.getElementById("fxBtn");
   const themeBtn = document.getElementById("themeBtn");
   const brandIconHost = document.getElementById("brandIconHost");
@@ -69,6 +78,8 @@
   let homeFilter = "all";
   let volSubFilter = "";
   let sortMode = "intro";
+  let uraFilter = "all";
+  let returnToUra = false;
   let lbZoom = 100;
   let toastTimer = null;
   let lastPopFavId = "";
@@ -134,6 +145,15 @@
   // 頂部圖示與 5 欄均分分頁圖示
   if (brandIconHost) brandIconHost.innerHTML = ico("crown", "ico-lg", "gold");
   if (volIconHost) volIconHost.innerHTML = ico("sliders", "ico-sm", "gold");
+  if (uraEntryIcon) uraEntryIcon.innerHTML = ico("gamepad", "ico-lg", "danger");
+
+  // 初始化 PUSH 預先暴雷大全統計橫幅
+  const uraSpoilerCnt = guides.filter((g) => g.ura && g.ura.category === "spoiler").length;
+  const uraAfterCnt = guides.filter((g) => g.ura && g.ura.category === "after").length;
+  const uraImgCnt = guides.filter((g) => g.ura && (g.ura.images || []).length > 0).length;
+  if (uraEntrySub) {
+    uraEntrySub.textContent = `🔥 預先暴雷 ${uraSpoilerCnt} 台・🔍 結束必按 ${uraAfterCnt} 台・${uraImgCnt} 台附實機圖`;
+  }
 
   const TAB_ICON_MAP = {
     overview: ["bolt", "速查"],
@@ -529,7 +549,10 @@
     });
 
     machineGrid.querySelectorAll(".machine-card").forEach((el) => {
-      el.addEventListener("click", () => openGuide(el.dataset.id, q));
+      el.addEventListener("click", () => {
+        returnToUra = false;
+        openGuide(el.dataset.id, q);
+      });
     });
     updateReadProgress();
   }
@@ -805,6 +828,142 @@
     return cards.length ? `<div class="pro-trio">${cards.join("")}</div>` : "";
   }
 
+  function renderUraRulesHtml(ura, filterTerm = "") {
+    const rules = (ura.items || [])
+      .map(
+        (it) => `
+        <div class="ura-rule">
+          <div class="ur-meta">
+            <span class="ur-when">⏱️ ${formatInline(it.when || "", filterTerm)}</span>
+            <span class="ur-action">🎮 ${esc(it.action || "按 PUSH")}</span>
+          </div>
+          <div class="ur-res">${formatInline(it.result || "", filterTerm)}</div>
+        </div>`
+      )
+      .join("");
+    const imgs = ura.images || [];
+    const imgsHtml = imgs.length
+      ? `<div class="ura-imgs${imgs.length === 1 ? " single" : ""}">${imgs
+          .map(
+            (im) => `
+          <div class="ura-img-tile">
+            <img class="ura-img" src="./${esc(im.src)}" alt="${esc(im.caption || "")}" data-title="${esc(im.caption || "裏按鈕實機畫面")}" loading="lazy">
+            ${im.caption ? `<div class="ura-img-cap">${formatInline(im.caption, filterTerm)}</div>` : ""}
+          </div>`
+          )
+          .join("")}</div>`
+      : "";
+    return `<div class="ura-rules">${rules}</div>${imgsHtml}`;
+  }
+
+  function renderUraSpotlight(g) {
+    const ura = g.ura;
+    if (!ura || !(ura.items || []).length) return "";
+    const isHot = ura.category === "spoiler";
+    const badgeCls = isHot ? "ura-b-hot" : "ura-b-after";
+    return `
+      <section id="uraSpotlight" class="ura-spotlight" aria-label="本台 PUSH 預先暴雷與裏按鈕">
+        <div class="us-head">
+          <span class="us-title">${ico("bell", "ico-sm", isHot ? "danger" : "info")}<span>本台 PUSH 預先暴雷・裏按鈕</span></span>
+          <span class="badge ${badgeCls}">${esc(ura.badge || (isHot ? "🔥 預先暴雷" : "🔍 結束必按"))}</span>
+        </div>
+        ${ura.summary ? `<div class="us-summary">${formatInline(ura.summary, "")}</div>` : ""}
+        ${renderUraRulesHtml(ura, "")}
+      </section>
+    `;
+  }
+
+  function renderUraHub() {
+    if (!uraList) return;
+    const q = uraSearch ? uraSearch.value.trim() : "";
+    if (clearUraSearch) clearUraSearch.classList.toggle("hidden", !q);
+    const ql = q.toLowerCase();
+
+    const matched = guides.filter((g) => {
+      const u = g.ura;
+      if (!u || !(u.items || []).length) return false;
+      if (uraFilter === "spoiler" && u.category !== "spoiler") return false;
+      if (uraFilter === "after" && u.category !== "after") return false;
+      if (uraFilter === "img" && !(u.images || []).length) return false;
+      if (!ql) return true;
+      const blob = [
+        g.title,
+        g.jpTitle,
+        g.meta?.alias || "",
+        u.badge || "",
+        u.summary || "",
+        ...(u.items || []).map((it) => `${it.when} ${it.action} ${it.result}`),
+        ...(u.images || []).map((im) => im.caption || ""),
+      ]
+        .join(" ")
+        .toLowerCase();
+      return blob.includes(ql);
+    });
+
+    // 開獎前暴雷優先、其次依最新導入順序排序
+    matched.sort((a, b) => {
+      const ha = a.ura?.category === "spoiler" ? 1 : 0;
+      const hb = b.ura?.category === "spoiler" ? 1 : 0;
+      if (ha !== hb) return hb - ha;
+      return ((b.meta?.introSort || 0) - (a.meta?.introSort || 0)) || ((b.order || 0) - (a.order || 0));
+    });
+
+    if (uraCount) {
+      uraCount.textContent = q
+        ? `找到 ${matched.length} 台符合「${q}」的暴雷秘技`
+        : `顯示 ${matched.length} / 共 ${guides.length} 台（點擊圖片可放大對照）`;
+    }
+
+    if (!matched.length) {
+      uraList.innerHTML = `<div class="sec-block">找不到符合「${esc(q)}」的裏按鈕或 PUSH 暴雷資料，請換個關鍵字再試。</div>`;
+      updateReadProgress();
+      return;
+    }
+
+    uraList.innerHTML = matched
+      .map((g) => {
+        const u = g.ura;
+        const isHot = u.category === "spoiler";
+        const badgeCls = isHot ? "ura-b-hot" : "ura-b-after";
+        return `
+          <article class="ura-card${isHot ? "" : " is-after"}">
+            <div class="uc-head">
+              <div class="uc-title">${formatInline(g.title, q)}</div>
+              <span class="badge ${badgeCls}">${esc(u.badge)}</span>
+            </div>
+            ${u.summary ? `<div class="us-summary">${formatInline(u.summary, q)}</div>` : ""}
+            ${renderUraRulesHtml(u, q)}
+            <button type="button" class="uc-open-btn" data-open-guide="${esc(g.id)}">查看完整攻略・流程圖・設定 →</button>
+          </article>
+        `;
+      })
+      .join("");
+
+    uraList.querySelectorAll(".ura-img").forEach((img) => {
+      img.addEventListener("click", () => openLightbox(img.src, img.dataset.title));
+    });
+    uraList.querySelectorAll("[data-open-guide]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        returnToUra = true;
+        openGuide(btn.dataset.openGuide);
+      });
+    });
+    updateReadProgress();
+  }
+
+  function openUraHub() {
+    activeGuide = null;
+    returnToUra = false;
+    homeView.classList.add("hidden");
+    detailView.classList.add("hidden");
+    if (uraView) uraView.classList.remove("hidden");
+    backBtn.classList.remove("hidden");
+    if (brandText) brandText.textContent = "PUSH 預先暴雷大全";
+    renderUraHub();
+    window.scrollTo({ top: 0, behavior: "instant" });
+    updateReadProgress();
+  }
+
   function renderTab() {
     if (!activeGuide) return;
     const g = activeGuide;
@@ -817,6 +976,7 @@
     let html = "";
     if (activeTab === "overview") {
       html += renderProTrio(c);
+      html += renderUraSpotlight(g);
       html += renderSectionCard({
         title: "速查與玩法總覽",
         iconName: "bolt",
@@ -899,7 +1059,7 @@
     }
 
     tabContent.innerHTML = html || `<div class="sec-block">此分頁暫無資料</div>`;
-    tabContent.querySelectorAll(".flow-img, .cue-img").forEach((img) => {
+    tabContent.querySelectorAll(".flow-img, .cue-img, .ura-img").forEach((img) => {
       img.addEventListener("click", () => openLightbox(img.src, img.dataset.title));
     });
     updateReadProgress();
@@ -921,6 +1081,7 @@
     }
 
     homeView.classList.add("hidden");
+    if (uraView) uraView.classList.add("hidden");
     detailView.classList.remove("hidden");
     backBtn.classList.remove("hidden");
     if (brandText) brandText.textContent = found.title;
@@ -937,12 +1098,18 @@
     const resetLabel = c.hasResetShorten ? "有短縮 / 優遇" : "無天井短縮";
     const resetTone = c.hasResetShorten ? "dc-cyan" : "dc-gold";
 
+    const uraJumpHtml =
+      found.ura && (found.ura.items || []).length
+        ? `<button type="button" id="uraJumpBtn" class="ura-jump-btn">${found.ura.category === "spoiler" ? "🔥" : "🔍"} PUSH 暴雷 ↓</button>`
+        : "";
+
     const radarHtml = `
       <div class="vol-radar">
         <div class="vr-top">
           <div class="vr-left">
             <span class="badge tier-b-${tier}">${badgeIcon} ${esc(c.volLabel || c.volatility)}</span>
             <span class="badge gold">${esc(c.volatility === "高波動" ? "高波動陣營" : "平衡型陣營")}</span>
+            ${uraJumpHtml}
           </div>
           ${renderVolMeter(c.volLevel, tier)}
         </div>
@@ -973,6 +1140,17 @@
         ${counterHtml}
       </div>
     `;
+    const uraJumpBtn = document.getElementById("uraJumpBtn");
+    if (uraJumpBtn) {
+      uraJumpBtn.addEventListener("click", () => {
+        if (activeTab !== "overview") {
+          activeTab = "overview";
+          renderTab();
+        }
+        const el = document.getElementById("uraSpotlight");
+        if (el) el.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "start" });
+      });
+    }
     const detailFavBtn = document.getElementById("detailFavBtn");
     if (detailFavBtn) {
       detailFavBtn.addEventListener("click", () => {
@@ -987,9 +1165,19 @@
     updateReadProgress();
   }
 
+  function goBack() {
+    if (activeGuide && returnToUra) {
+      openUraHub();
+      return;
+    }
+    goHome();
+  }
+
   function goHome() {
     activeGuide = null;
+    returnToUra = false;
     detailView.classList.add("hidden");
+    if (uraView) uraView.classList.add("hidden");
     homeView.classList.remove("hidden");
     backBtn.classList.add("hidden");
     if (brandText) brandText.textContent = "斯洛對策手冊";
@@ -1019,7 +1207,22 @@
   }
 
   // 事件綁定
-  backBtn.addEventListener("click", goHome);
+  backBtn.addEventListener("click", goBack);
+  if (openUraBtn) openUraBtn.addEventListener("click", openUraHub);
+  if (uraSearch) uraSearch.addEventListener("input", renderUraHub);
+  if (clearUraSearch) {
+    clearUraSearch.addEventListener("click", () => {
+      uraSearch.value = "";
+      renderUraHub();
+    });
+  }
+  uraFilterBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      uraFilter = btn.dataset.ufilter;
+      uraFilterBtns.forEach((b) => b.classList.toggle("active", b === btn));
+      renderUraHub();
+    });
+  });
   globalSearch.addEventListener("input", renderHome);
   clearGlobalSearch.addEventListener("click", () => {
     globalSearch.value = "";

@@ -42,7 +42,11 @@
     fx:
       '<path d="M12 2.8l1.6 4.7 4.7 1.6-4.7 1.6L12 15.4l-1.6-4.7-4.7-1.6 4.7-1.6zM18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
     stop:
-      '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 8.5l7 7"/>'
+      '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 8.5l7 7"/>',
+    gamepad:
+      '<rect x="2.5" y="6.5" width="19" height="11" rx="4.5"/><path d="M6.8 12h4M8.8 10v4"/><circle cx="15.2" cy="11" r="0.9" fill="url(#slotCrimsonGrad)" stroke="none"/><circle cx="17.8" cy="13" r="0.9" fill="url(#slotGoldGrad)" stroke="none"/>',
+    bell:
+      '<path d="M6.5 9.5a5.5 5.5 0 0 1 11 0v4.2l1.8 2.8H4.7l1.8-2.8z"/><path d="M10 19a2 2 0 0 0 4 0"/>'
   };
 
   function icon(name, cls = "", tone = "gold") {
