@@ -553,8 +553,8 @@
               </div>
             </div>
             <div class="mc-actions-grid">
-              <div class="mc-ceil"><span class="mc-tag">🎯 天井</span>${esc(c.ceiling || "詳見內頁攻略")}</div>
-              <div class="mc-nerai"><span class="mc-tag">⚡ 狙い目</span>${esc(c.nerai || "詳見天井分頁")}</div>
+              <div class="mc-ceil"><span class="mc-clamp"><span class="mc-tag">🎯 天井</span>${esc(c.ceiling || "詳見內頁攻略")}</span></div>
+              <div class="mc-nerai"><span class="mc-clamp"><span class="mc-tag">⚡ 狙い目</span>${esc(c.nerai || "詳見天井分頁")}</span></div>
               ${uraBarHtml}
             </div>
             ${snipHtml}
@@ -1048,6 +1048,45 @@
     updateReadProgress();
   }
 
+  function extractBlocksVisibleText(blocks) {
+    const parts = [];
+    for (const b of blocks || []) {
+      if (!b) continue;
+      if (b.text) parts.push(String(b.text));
+      if (Array.isArray(b.headers)) parts.push(...b.headers.map(String));
+      if (Array.isArray(b.rows)) {
+        for (const r of b.rows) {
+          if (Array.isArray(r)) parts.push(...r.map(String));
+        }
+      }
+      if (Array.isArray(b.items)) {
+        for (const it of b.items) {
+          if (!it) continue;
+          if (typeof it === "string") {
+            parts.push(it);
+          } else {
+            if (it.text) parts.push(String(it.text));
+            if (Array.isArray(it.sub)) parts.push(...it.sub.map(String));
+            if (it.alt) parts.push(String(it.alt));
+          }
+        }
+      }
+    }
+    return parts.join(" ").toLowerCase();
+  }
+
+  function extractUraVisibleText(ura) {
+    if (!ura) return "";
+    const parts = [ura.badge || "", ura.summary || ""];
+    for (const it of ura.items || []) {
+      parts.push(it.when || "", it.action || "", it.result || "");
+    }
+    for (const im of ura.images || []) {
+      parts.push(im.caption || "");
+    }
+    return parts.join(" ").toLowerCase();
+  }
+
   function openGuide(id, initialSearch = "", initialTab = "") {
     const found = guides.find((x) => x.id === id);
     if (!found) return;
@@ -1059,15 +1098,26 @@
       activeTab = initialTab;
     } else if (initialSearch) {
       const ql = initialSearch.toLowerCase();
-      const cuesPlain = found.sections?.cues ? JSON.stringify(found.sections.cues).toLowerCase() : "";
-      const uraPlain = found.ura ? JSON.stringify(found.ura).toLowerCase() : "";
-      if (cuesPlain.includes(ql)) {
-        activeTab = "cues";
-        cueSearch.value = initialSearch;
-      } else if (uraPlain.includes(ql)) {
-        activeTab = "ura";
-      } else {
+      const matchesMachineName = [
+        found.title || "",
+        found.jpTitle || "",
+        found.meta?.alias || "",
+        found.id || "",
+      ].some((s) => s.toLowerCase().includes(ql));
+
+      if (matchesMachineName) {
         activeTab = "overview";
+      } else {
+        const cuesPlain = extractBlocksVisibleText(found.sections?.cues?.blocks);
+        const uraPlain = extractUraVisibleText(found.ura);
+        if (cuesPlain.includes(ql)) {
+          activeTab = "cues";
+          cueSearch.value = initialSearch;
+        } else if (uraPlain.includes(ql)) {
+          activeTab = "ura";
+        } else {
+          activeTab = "overview";
+        }
       }
     } else {
       activeTab = "overview";

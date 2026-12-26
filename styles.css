@@ -1166,6 +1166,10 @@ body.fx-off .vol-seg.on { box-shadow: none; }
   background: var(--surface2);
   border-radius: 8px;
   padding: 5.5px 9px;
+  overflow: hidden;
+}
+
+.mc-clamp {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -1506,13 +1510,25 @@ body.light .sticky-nav-shell {
 .tab-btn:active { transform: scale(0.95); }
 
 .tab-btn.active {
-  background: var(--gold-bg);
+  background: linear-gradient(180deg, rgba(245, 197, 66, 0.25) 0%, rgba(245, 197, 66, 0.11) 100%);
   color: var(--gold);
   border-color: var(--gold);
+  box-shadow: inset 0 1px 0 rgba(255, 230, 148, 0.34), 0 0 10px rgba(245, 197, 66, 0.22);
 }
 
-.tab-btn.tab-ura-hot {
-  border-color: rgba(255, 59, 92, 0.36);
+body.light .tab-btn.active {
+  background: linear-gradient(180deg, #FFEFC2 0%, #FFF7DE 100%);
+  color: var(--gold);
+  border-color: var(--gold);
+  box-shadow: none;
+}
+
+body.fx-off .tab-btn.active {
+  box-shadow: none;
+}
+
+.tab-btn.tab-ura-hot:not(.active) {
+  border-color: rgba(255, 59, 92, 0.22);
 }
 
 .tab-btn.tab-ura-hot::after {
@@ -2118,21 +2134,25 @@ body.light .toast { background: var(--surface); }
   color: #EAEFF5;
   font-size: 13px;
   font-weight: 700;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.lb-actions { display: flex; gap: 6px; }
+.lb-actions { display: flex; gap: 5px; flex-shrink: 0; }
 .lb-btn {
   background: #1A2030;
   color: #EAEFF5;
   border: 1px solid rgba(148, 163, 184, 0.25);
   border-radius: 7px;
-  padding: 5px 10px;
-  font-size: 13px;
+  padding: 5px 8px;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .lb-close {
