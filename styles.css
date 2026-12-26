@@ -90,22 +90,61 @@ body {
   pointer-events: none;
   overflow: hidden;
   background:
-    radial-gradient(62% 40% at 14% 8%, rgba(245, 197, 66, 0.11) 0%, rgba(245, 197, 66, 0) 70%),
-    radial-gradient(55% 42% at 88% 18%, rgba(255, 59, 92, 0.1) 0%, rgba(255, 59, 92, 0) 72%),
-    radial-gradient(58% 44% at 50% 94%, rgba(56, 189, 248, 0.08) 0%, rgba(56, 189, 248, 0) 70%);
-  animation: ambientBreath 14s ease-in-out infinite alternate;
+    radial-gradient(66% 42% at 12% 6%, rgba(245, 197, 66, 0.14) 0%, rgba(245, 197, 66, 0) 70%),
+    radial-gradient(58% 44% at 90% 16%, rgba(255, 59, 92, 0.12) 0%, rgba(255, 59, 92, 0) 72%),
+    radial-gradient(52% 38% at 84% 72%, rgba(192, 132, 252, 0.08) 0%, rgba(192, 132, 252, 0) 72%),
+    radial-gradient(60% 46% at 48% 96%, rgba(56, 189, 248, 0.1) 0%, rgba(56, 189, 248, 0) 70%);
+  animation: ambientBreath 12s ease-in-out infinite alternate;
   will-change: opacity, transform;
 }
 
+.fx-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 80;
+}
+
 body.light .ambient-bg,
-body.fx-off .ambient-bg {
+body.fx-off .ambient-bg,
+body.fx-off .fx-canvas {
   display: none;
 }
 
 @keyframes ambientBreath {
-  0% { opacity: 0.72; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.04) translate3d(0, -10px, 0); }
-  100% { opacity: 0.78; transform: scale(1.01) translate3d(0, 6px, 0); }
+  0% { opacity: 0.74; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.05) translate3d(0, -12px, 0); }
+  100% { opacity: 0.8; transform: scale(1.02) translate3d(0, 6px, 0); }
+}
+
+@keyframes borderFlow {
+  0% { background-position: 0 0, 0% 50%; }
+  50% { background-position: 0 0, 100% 50%; }
+  100% { background-position: 0 0, 0% 50%; }
+}
+
+@keyframes radarPulse {
+  0% { box-shadow: 0 0 0 0 rgba(255, 59, 92, 0.8); }
+  70% { box-shadow: 0 0 0 6px rgba(255, 59, 92, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 59, 92, 0); }
+}
+
+@keyframes ledIgnite {
+  0% { opacity: 0.25; transform: scaleY(0.7); }
+  65% { opacity: 1; transform: scaleY(1.12); }
+  100% { opacity: 1; transform: scaleY(1); }
+}
+
+@keyframes lbPop {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes pushBreath {
+  0%, 100% { border-color: rgba(255, 59, 92, 0.36); }
+  50% { border-color: rgba(245, 197, 66, 0.65); }
 }
 
 @keyframes rainbowFlow {
@@ -266,14 +305,37 @@ body.light .topbar {
   padding: 12px 12px calc(52px + env(safe-area-inset-bottom));
 }
 
-/* 克制虹光邊框 */
+/* 克制流動確定虹光邊框 */
 .rainbow-frame {
   border: 1px solid transparent;
   background-image:
     linear-gradient(var(--surface), var(--surface)),
-    linear-gradient(120deg, rgba(245, 197, 66, 0.5) 0%, rgba(255, 59, 92, 0.3) 34%, rgba(192, 132, 252, 0.32) 58%, rgba(56, 189, 248, 0.4) 80%, rgba(212, 175, 55, 0.48) 100%);
+    linear-gradient(120deg, rgba(245, 197, 66, 0.62) 0%, rgba(255, 59, 92, 0.42) 26%, rgba(192, 132, 252, 0.44) 50%, rgba(56, 189, 248, 0.5) 74%, rgba(212, 175, 55, 0.62) 100%);
   background-origin: border-box;
   background-clip: padding-box, border-box;
+  background-size: 100% 100%, 260% 260%;
+  animation: borderFlow 9s linear infinite;
+}
+
+body.fx-off .rainbow-frame {
+  animation: none;
+}
+
+/* 機台底部微光流動 LED 燈條 */
+.hero-led-strip {
+  position: relative;
+  z-index: 3;
+  height: 2.5px;
+  width: 100%;
+  background: var(--rainbow-grad);
+  background-size: 200% 100%;
+  animation: rainbowFlow 5.5s linear infinite;
+  box-shadow: 0 0 10px rgba(245, 197, 66, 0.55);
+}
+
+body.fx-off .hero-led-strip {
+  animation: none;
+  box-shadow: none;
 }
 
 body.light .home-hero.rainbow-frame {
@@ -400,12 +462,20 @@ body.fx-off .led-dot { animation: none; }
 }
 
 .dc-cell {
-  background: rgba(10, 12, 18, 0.8);
-  border: 1px solid rgba(148, 163, 184, 0.2);
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.02) 0px, rgba(255, 255, 255, 0.02) 1px, transparent 1px, transparent 7px),
+    rgba(10, 12, 18, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.22);
   border-radius: 9px;
   padding: 6px 6px;
   min-width: 0;
   text-align: left;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+body.fx-off .dc-cell,
+body.light .detail-hero .dc-cell {
+  box-shadow: none;
 }
 
 .dc-btn {
@@ -453,10 +523,13 @@ body.light .detail-hero .dc-label {
   text-overflow: ellipsis;
 }
 
-.dc-gold { color: #F5C542; }
-.dc-cyan { color: #38BDF8; }
-.dc-danger { color: #FF3B5C; }
-.dc-ok { color: #34D399; }
+.dc-gold { color: #F5C542; text-shadow: 0 0 10px rgba(245, 197, 66, 0.38); }
+.dc-cyan { color: #38BDF8; text-shadow: 0 0 10px rgba(56, 189, 248, 0.35); }
+.dc-danger { color: #FF3B5C; text-shadow: 0 0 10px rgba(255, 59, 92, 0.38); }
+.dc-ok { color: #34D399; text-shadow: 0 0 10px rgba(52, 211, 153, 0.35); }
+
+body.fx-off .dc-val,
+body.light .dc-val { text-shadow: none; }
 
 body.light .dc-gold { color: var(--gold); }
 body.light .dc-cyan { color: var(--info); }
@@ -818,8 +891,9 @@ body.light .vt-balanced .vt-name { color: #0369A1; }
   overflow-wrap: anywhere;
   cursor: pointer;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
-  transition: border-color 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease;
-  animation: fadeSlideUp 0.28s ease both;
+  transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+  animation: fadeSlideUp 0.3s ease both;
+  animation-delay: var(--stagger, 0ms);
 }
 
 body.light .machine-card {
@@ -839,13 +913,18 @@ body.fx-off .machine-card {
   right: 0;
   height: 2.5px;
   background: var(--info);
-  opacity: 0.85;
+  opacity: 0.9;
+}
+
+.machine-card.tier-extreme {
+  box-shadow: 0 5px 18px rgba(232, 121, 249, 0.14), 0 4px 14px rgba(0, 0, 0, 0.26);
 }
 
 .machine-card.tier-extreme::before {
+  height: 3px;
   background: linear-gradient(90deg, #E879F9, #FF3B5C, #F5C542, #E879F9);
   background-size: 200% 100%;
-  animation: rainbowFlow 4.5s linear infinite;
+  animation: rainbowFlow 4.2s linear infinite;
 }
 .machine-card.tier-high::before { background: linear-gradient(90deg, #FF3B5C, #FB7185); }
 .machine-card.tier-midhigh::before { background: linear-gradient(90deg, #F59E0B, #F5C542); }
@@ -859,12 +938,32 @@ body.fx-off .machine-card.tier-extreme::before {
 
 .machine-card:active { transform: scale(0.99); }
 .machine-card:hover {
+  transform: translateY(-2px);
   border-color: var(--border-gold);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.34);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.36), 0 0 0 1px rgba(245, 197, 66, 0.16);
 }
+body.fx-off .machine-card:hover { transform: none; }
+
 .machine-card.is-fav {
   border-color: var(--border-gold);
-  box-shadow: 0 0 0 1px rgba(245, 197, 66, 0.25), 0 6px 18px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 0 0 1px rgba(245, 197, 66, 0.28), 0 6px 20px rgba(245, 197, 66, 0.12);
+}
+
+.machine-card.is-fav::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 28%;
+  height: 100%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 230, 148, 0.1) 50%, rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
+  animation: sheenSweep 8.5s ease-in-out infinite;
+}
+
+body.light .machine-card.is-fav::after,
+body.fx-off .machine-card.is-fav::after {
+  display: none;
 }
 
 .mc-head {
@@ -1078,6 +1177,8 @@ body.fx-off .vol-seg.on { box-shadow: none; }
 
 /* 卡片內嵌 PUSH 預先暴雷／結束必按捷徑條 */
 .mc-ura {
+  position: relative;
+  overflow: hidden;
   width: 100%;
   display: flex;
   align-items: center;
@@ -1085,14 +1186,40 @@ body.fx-off .vol-seg.on { box-shadow: none; }
   gap: 8px;
   padding: 6px 9px;
   border-radius: 8px;
-  border: 1px solid rgba(255, 59, 92, 0.32);
+  border: 1px solid rgba(255, 59, 92, 0.36);
   border-left: 3px solid var(--danger);
-  background: linear-gradient(90deg, rgba(255, 59, 92, 0.14) 0%, var(--surface2) 72%);
+  background: linear-gradient(90deg, rgba(255, 59, 92, 0.16) 0%, var(--surface2) 72%);
   color: var(--text);
   font-family: inherit;
   text-align: left;
   cursor: pointer;
-  transition: transform 0.12s ease, border-color 0.14s ease;
+  transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.mc-ura.is-hot {
+  animation: pushBreath 3.6s ease-in-out infinite;
+}
+
+.mc-ura.is-hot::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 26%;
+  height: 100%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 210, 120, 0.16) 50%, rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
+  animation: sheenSweep 5.8s ease-in-out infinite;
+}
+
+body.light .mc-ura.is-hot,
+body.fx-off .mc-ura.is-hot {
+  animation: none;
+}
+
+body.light .mc-ura.is-hot::after,
+body.fx-off .mc-ura.is-hot::after {
+  display: none;
 }
 
 .mc-ura:active { transform: scale(0.985); }
@@ -1169,7 +1296,6 @@ body.light .mc-ura.is-after {
 .detail-hero {
   position: relative;
   border-radius: 14px;
-  padding: 13px;
   margin-bottom: 9px;
   min-width: 0;
   overflow: hidden;
@@ -1183,13 +1309,49 @@ body.light .mc-ura.is-after {
   background-image: url("./assets/hero-banner.jpg");
   background-size: cover;
   background-position: right center;
-  opacity: 0.16;
+  opacity: 0.18;
   pointer-events: none;
 }
 
-body.light .detail-hero-bg { opacity: 0.05; }
+/* 依機台波動等級切換專屬氛圍光暈 */
+.detail-hero[data-tier="extreme"] .detail-hero-bg {
+  background-image: radial-gradient(80% 90% at 88% 10%, rgba(232, 121, 249, 0.42), transparent 65%), radial-gradient(65% 80% at 15% 100%, rgba(255, 59, 92, 0.32), transparent 68%), url("./assets/hero-banner.jpg");
+  opacity: 0.42;
+}
+.detail-hero[data-tier="high"] .detail-hero-bg {
+  background-image: radial-gradient(80% 90% at 88% 12%, rgba(255, 59, 92, 0.38), transparent 65%), radial-gradient(65% 75% at 12% 100%, rgba(245, 197, 66, 0.24), transparent 68%), url("./assets/hero-banner.jpg");
+  opacity: 0.38;
+}
+.detail-hero[data-tier="midhigh"] .detail-hero-bg {
+  background-image: radial-gradient(80% 90% at 88% 12%, rgba(245, 158, 11, 0.36), transparent 65%), url("./assets/hero-banner.jpg");
+  opacity: 0.34;
+}
+.detail-hero[data-tier="bal_burst"] .detail-hero-bg {
+  background-image: radial-gradient(80% 90% at 88% 12%, rgba(56, 189, 248, 0.32), transparent 65%), radial-gradient(60% 70% at 15% 95%, rgba(245, 197, 66, 0.2), transparent 68%), url("./assets/hero-banner.jpg");
+  opacity: 0.34;
+}
+.detail-hero[data-tier="balanced"] .detail-hero-bg {
+  background-image: radial-gradient(80% 90% at 88% 12%, rgba(56, 189, 248, 0.3), transparent 65%), url("./assets/hero-banner.jpg");
+  opacity: 0.3;
+}
+.detail-hero[data-tier="mild"] .detail-hero-bg {
+  background-image: radial-gradient(80% 90% at 88% 12%, rgba(52, 211, 153, 0.34), transparent 65%), url("./assets/hero-banner.jpg");
+  opacity: 0.32;
+}
 
-.detail-hero-inner { position: relative; z-index: 1; }
+body.light .detail-hero .detail-hero-bg { opacity: 0.08; }
+
+.detail-hero-inner { position: relative; z-index: 1; padding: 13px; }
+
+.detail-hero .vol-seg.on {
+  animation: ledIgnite 0.38s ease both;
+}
+.detail-hero .vol-seg.on:nth-child(2) { animation-delay: 0.06s; }
+.detail-hero .vol-seg.on:nth-child(3) { animation-delay: 0.12s; }
+.detail-hero .vol-seg.on:nth-child(4) { animation-delay: 0.18s; }
+.detail-hero .vol-seg.on:nth-child(5) { animation-delay: 0.24s; }
+
+body.fx-off .detail-hero .vol-seg.on { animation: none; }
 
 .dh-top-row {
   display: flex;
@@ -1358,11 +1520,17 @@ body.light .sticky-nav-shell {
   position: absolute;
   top: 4px;
   right: 5px;
-  width: 5px;
-  height: 5px;
+  width: 5.5px;
+  height: 5.5px;
   border-radius: 50%;
   background: var(--danger);
   box-shadow: 0 0 6px var(--danger);
+  animation: radarPulse 2s ease-out infinite;
+}
+
+body.fx-off .tab-btn.tab-ura-hot::after {
+  animation: none;
+  box-shadow: none;
 }
 
 .tab-btn.tab-ura-hot.active {
@@ -1402,15 +1570,37 @@ body.fx-off .tab-content { animation: none; }
 }
 
 .sec-title {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 7px;
   font-size: 15.5px;
   font-weight: 900;
   color: var(--gold);
-  margin: 0 0 10px;
-  padding-bottom: 7px;
-  border-bottom: 1px solid var(--border);
+  margin: 0 0 11px;
+  padding-bottom: 8px;
+}
+
+.sec-title::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--gold) 0%, rgba(245, 197, 66, 0.35) 55%, transparent 100%);
+  box-shadow: 0 0 8px rgba(245, 197, 66, 0.38);
+}
+
+.sec-block.danger-zone .sec-title::after {
+  background: linear-gradient(90deg, var(--danger) 0%, rgba(255, 59, 92, 0.3) 55%, transparent 100%);
+  box-shadow: 0 0 8px rgba(255, 59, 92, 0.38);
+}
+
+body.light .sec-title::after,
+body.fx-off .sec-title::after {
+  box-shadow: none;
 }
 
 .sec-block.danger-zone .sec-title { color: var(--danger); }
@@ -1803,15 +1993,45 @@ body.light .fs-step.is-sub { background: var(--surface); }
   font-weight: 700;
 }
 
-/* 關鍵詞強調（高確定度徽章微光）與代碼 */
+/* 關鍵詞強調（高確定度徽章微光與頂級虹光確定字）與代碼 */
 .hl-strong { color: var(--gold); font-weight: 800; }
 .hl-ok {
   color: var(--ok);
+  background: var(--ok-bg);
+  padding: 0 4px;
+  border-radius: 4px;
   font-weight: 800;
   text-shadow: 0 0 8px rgba(52, 211, 153, 0.25);
 }
 body.light .hl-ok,
 body.fx-off .hl-ok { text-shadow: none; }
+
+.hl-rainbow {
+  display: inline-block;
+  padding: 0 5px;
+  border-radius: 5px;
+  font-weight: 900;
+  background: linear-gradient(90deg, #FFE694 0%, #FF6B88 28%, #E879F9 52%, #5EEAD4 78%, #FFE694 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: rainbowFlow 4.2s linear infinite;
+  border: 1px solid rgba(245, 197, 66, 0.36);
+}
+
+body.light .hl-rainbow {
+  background: linear-gradient(90deg, #9E4E00 0%, #B91C1C 48%, #7E22CE 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: none;
+  border-color: rgba(180, 100, 0, 0.35);
+}
+
+body.fx-off .hl-rainbow {
+  animation: none;
+}
 
 .hl-danger { color: var(--danger); font-weight: 800; }
 .hl-search {
@@ -1938,6 +2158,14 @@ body.light .toast { background: var(--surface); }
   border-radius: 6px;
 }
 
+.lightbox:not(.hidden) .lb-stage img {
+  animation: lbPop 0.2s ease both;
+}
+
+body.fx-off .lightbox:not(.hidden) .lb-stage img {
+  animation: none;
+}
+
 /* ===========================
    機台內建 PUSH 預先暴雷・裏按鈕元件
    =========================== */
@@ -1962,6 +2190,8 @@ body.light .toast { background: var(--surface); }
 
 /* 速查分頁最頂端：精簡版暴雷速覽卡（點擊直達暴雷分頁） */
 .ura-quick-peek {
+  position: relative;
+  overflow: hidden;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -1975,8 +2205,28 @@ body.light .toast { background: var(--surface); }
   text-align: left;
   font-family: inherit;
   cursor: pointer;
-  box-shadow: 0 5px 16px rgba(255, 59, 92, 0.12);
+  box-shadow: 0 5px 16px rgba(255, 59, 92, 0.14);
   transition: transform 0.12s ease, border-color 0.14s ease;
+}
+
+.ura-quick-peek:not(.is-after)::before,
+.ura-spotlight:not(.is-after)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 28%;
+  height: 100%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 224, 130, 0.12) 50%, rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
+  animation: sheenSweep 6.4s ease-in-out infinite;
+}
+
+body.light .ura-quick-peek::before,
+body.light .ura-spotlight::before,
+body.fx-off .ura-quick-peek::before,
+body.fx-off .ura-spotlight::before {
+  display: none;
 }
 
 .ura-quick-peek:active { transform: scale(0.988); }
@@ -2060,6 +2310,8 @@ body.light .uqp-first { background: #FFFFFF; }
 
 /* 本台專屬「暴雷 / 裏鍵」分頁主卡 */
 .ura-spotlight {
+  position: relative;
+  overflow: hidden;
   background:
     linear-gradient(165deg, rgba(255, 59, 92, 0.1) 0%, var(--surface) 44%, rgba(245, 197, 66, 0.06) 100%);
   border: 1px solid rgba(255, 59, 92, 0.45);
@@ -2166,11 +2418,13 @@ body.light .ura-rule { background: #FFFFFF; }
   color: #0A0C12;
   background: var(--gold-grad);
   border-radius: 6px;
-  padding: 2px 8px;
+  padding: 2.5px 9px;
   line-height: 1.4;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48), 0 2px 8px rgba(245, 197, 66, 0.34);
 }
 
-body.light .ur-action { color: #FFFFFF; }
+body.light .ur-action { color: #FFFFFF; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 6px rgba(140, 88, 0, 0.22); }
+body.fx-off .ur-action { box-shadow: none; }
 
 .ur-res {
   font-size: 12.6px;
@@ -2244,15 +2498,30 @@ body.light .ur-action { color: #FFFFFF; }
 
 @media (prefers-reduced-motion: reduce) {
   .ambient-bg,
+  .fx-canvas,
+  .rainbow-frame,
+  .hero-led-strip,
   .read-progress-fill,
   .home-hero::after,
   .detail-hero::after,
   .led-dot,
   .machine-card,
+  .machine-card.is-fav::after,
   .machine-card.tier-extreme::before,
+  .mc-ura.is-hot,
+  .mc-ura.is-hot::after,
+  .detail-hero .vol-seg.on,
+  .tab-btn.tab-ura-hot::after,
+  .ura-quick-peek::before,
+  .ura-spotlight::before,
+  .hl-rainbow,
+  .lightbox:not(.hidden) .lb-stage img,
   .tab-content,
   .fav-btn.pop {
     animation: none !important;
+  }
+  .fx-canvas {
+    display: none !important;
   }
   .read-progress-fill,
   .acc-chev,

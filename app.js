@@ -3,6 +3,7 @@
   const guides = DATA.guides || [];
   const ico = (name, cls = "", tone = "gold") =>
     window.SLOT_ICONS ? window.SLOT_ICONS.icon(name, cls, tone) : "";
+  const FX = window.SLOT_FX || null;
 
   const homeView = document.getElementById("homeView");
   const detailView = document.getElementById("detailView");
@@ -185,9 +186,10 @@
     themeBtn.textContent = isLight ? "🌙 深色" : "☀️ 亮色";
   });
 
-  // 初始化克制流光特效開關
+  // 初始化克制流光特效與粒子畫布開關
   function applyFxState(fxOn) {
     document.body.classList.toggle("fx-off", !fxOn);
+    if (FX) FX.setEnabled(fxOn);
     if (fxBtn) {
       fxBtn.classList.toggle("fx-active", fxOn);
       fxBtn.setAttribute("aria-pressed", String(fxOn));
@@ -196,6 +198,12 @@
   }
   const savedFx = localStorage.getItem(FX_KEY);
   applyFxState(savedFx !== "off");
+
+  if (FX) {
+    FX.countUp(heroMachineCount, totalCount, " 台");
+    FX.countUp(heroHighCount, highCount, " 台");
+    FX.countUp(heroBalCount, balCount, " 台");
+  }
 
   if (fxBtn) {
     fxBtn.addEventListener("click", () => {
@@ -324,7 +332,11 @@
     s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
     s = s.replace(/\*(?!\s)([^*\n]+?)(?<!\s)\*/g, '<em class="inline-note">$1</em>');
     s = s.replace(
-      /(設定\s*[456]\s*以上(?:濃厚|確定)?|設定\s*6\s*濃厚|設定\s*6\s*確定|天國濃厚|天國模式濃厚|絕不棄台|不可離席|必進本前兆|100%\s*保底)/g,
+      /(設定\s*6\s*(?:濃厚|確定)|100%\s*保底|長凍結確定|全非停長凍結濃厚)/g,
+      '<span class="hl-rainbow">$1</span>'
+    );
+    s = s.replace(
+      /(設定\s*[45]\s*以上(?:濃厚|確定)?|天國濃厚|天國模式濃厚|絕不棄台|不可離席|必進本前兆)/g,
       '<span class="hl-ok">$1</span>'
     );
     s = s.replace(/(❌|不可棄台|絕對不要走|切勿|違規)/g, '<span class="hl-danger">$1</span>');
@@ -476,8 +488,9 @@
     }
 
     machineGrid.innerHTML = matched
-      .map((g) => {
+      .map((g, idx) => {
         const fav = isFav(g.id);
+        const staggerMs = idx < 8 ? idx * 35 : 0;
         const popCls = lastPopFavId === String(g.id) ? " pop" : "";
         const c = g.card || {};
         const tier = TIER_MAP[c.volTier] ? c.volTier : "balanced";
@@ -513,7 +526,7 @@
             : "";
 
         return `
-          <article class="machine-card tier-${tier}${fav ? " is-fav" : ""}" data-id="${esc(g.id)}">
+          <article class="machine-card tier-${tier}${fav ? " is-fav" : ""}" data-id="${esc(g.id)}" style="--stagger:${staggerMs}ms">
             <div class="mc-head">
               <div class="mc-title">${esc(g.title)}</div>
               <div class="mc-actions">
@@ -555,7 +568,8 @@
     machineGrid.querySelectorAll(".fav-btn").forEach((btn) => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        toggleFav(btn.dataset.fav);
+        const nowFav = toggleFav(btn.dataset.fav);
+        if (nowFav && FX) FX.burstFromEl(btn, "gold");
         renderHome();
       });
     });
@@ -563,6 +577,7 @@
     machineGrid.querySelectorAll(".mc-ura").forEach((btn) => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
+        if (FX) FX.burstFromEl(btn, btn.classList.contains("is-hot") ? "rainbow" : "cyan");
         openGuide(btn.dataset.openUra, "", "ura");
       });
     });
@@ -1020,7 +1035,11 @@
     });
     tabContent.querySelectorAll("[data-goto-tab]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        activeTab = btn.dataset.gotoTab;
+        const target = btn.dataset.gotoTab;
+        if (target === "ura" && FX) {
+          FX.burstFromEl(btn, btn.classList.contains("is-after") ? "cyan" : "rainbow");
+        }
+        activeTab = target;
         renderTab();
         window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" });
         updateReadProgress();
@@ -1108,6 +1127,7 @@
     `;
 
     const fav = isFav(found.id);
+    detailHero.dataset.tier = tier;
     detailHero.innerHTML = `
       <div class="detail-hero-bg" aria-hidden="true"></div>
       <div class="detail-hero-inner">
@@ -1120,10 +1140,12 @@
         ${radarHtml}
         ${counterHtml}
       </div>
+      <div class="hero-led-strip" aria-hidden="true"></div>
     `;
     const uraJumpBtn = document.getElementById("uraJumpBtn");
     if (uraJumpBtn) {
       uraJumpBtn.addEventListener("click", () => {
+        if (FX) FX.burstFromEl(uraJumpBtn, found.ura?.category === "spoiler" ? "rainbow" : "cyan");
         activeTab = "ura";
         renderTab();
         window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" });
@@ -1134,6 +1156,7 @@
     if (detailFavBtn) {
       detailFavBtn.addEventListener("click", () => {
         const nowFav = toggleFav(found.id);
+        if (nowFav && FX) FX.burstFromEl(detailFavBtn, "gold");
         detailFavBtn.classList.toggle("is-fav", nowFav);
         detailFavBtn.setAttribute("aria-pressed", String(nowFav));
         detailFavBtn.innerHTML = `${ico(nowFav ? "starSolid" : "star", "ico-sm", "gold")}<span>${nowFav ? "已訂選" : "訂選"}</span>`;
@@ -1235,6 +1258,9 @@
   tabBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       activeTab = btn.dataset.tab;
+      if (activeTab === "ura" && FX) {
+        FX.burstFromEl(btn, btn.classList.contains("tab-ura-after") ? "cyan" : "rainbow");
+      }
       renderTab();
       window.scrollTo({ top: 0, behavior: "instant" });
       updateReadProgress();

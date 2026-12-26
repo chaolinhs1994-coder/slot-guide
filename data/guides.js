@@ -1,5 +1,5 @@
 window.SLOT_GUIDES = {
-  "generatedAt": "2026-12-26",
+  "generatedAt": "2026-12-27",
   "count": 46,
   "guides": [
     {
